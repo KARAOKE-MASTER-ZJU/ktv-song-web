@@ -1,4 +1,4 @@
-import type { QueueItem, Song } from '../../types/song';
+import type { QueueItem, Song } from '@/types/song';
 
 const SNAPSHOT_EXIT_MS = 350;
 const LOCAL_MOVE_EXIT_MS = 350;

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch, type PropType } from 'vue';
-import type { RemoteSong } from '../../types/remote';
-import ControlPanel from './ControlPanel.vue';
-import ControlRange from './ControlRange.vue';
-import ControlIcon from '../icons/ControlIcon.vue';
-import RefreshIcon from '../icons/RefreshIcon.vue';
+import type { RemoteSong } from '@/types/remote';
+import ControlPanel from '@/components/remote/ControlPanel.vue';
+import ControlRange from '@/components/remote/ControlRange.vue';
+import ControlIcon from '@/components/icons/ControlIcon.vue';
+import RefreshIcon from '@/components/icons/RefreshIcon.vue';
 
 const props = defineProps({
     song: { type: Object as PropType<RemoteSong | null>, default: null },

@@ -48,9 +48,9 @@
 
 <script setup lang="ts">
 import { ref, watch, type PropType } from 'vue';
-import type { SongDraft } from '../types/song';
-import ComfirmButton from './components/ComfirmButton.vue';
-import { useBackdropClose } from '../composables/useBackdropClose';
+import type { SongDraft } from '@/types/song';
+import ComfirmButton from '@/modals/components/ComfirmButton.vue';
+import { useBackdropClose } from '@/composables/useBackdropClose';
 
 const props = defineProps({
     modelValue: Object as PropType<SongDraft | null>,

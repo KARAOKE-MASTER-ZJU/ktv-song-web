@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, type PropType } from 'vue';
-import type { RemoteAppOption } from '../../types/remote';
-import ControlIcon from '../icons/ControlIcon.vue';
-import RefreshIcon from '../icons/RefreshIcon.vue';
-import { useBackdropClose } from '../../composables/useBackdropClose';
+import type { RemoteAppOption } from '@/types/remote';
+import ControlIcon from '@/components/icons/ControlIcon.vue';
+import RefreshIcon from '@/components/icons/RefreshIcon.vue';
+import { useBackdropClose } from '@/composables/useBackdropClose';
 
 const props = defineProps({
     modelValue: { type: String, default: '' },

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import type { RoomExistsResponse } from './types';
-import ComfirmButton from './modals/components/ComfirmButton.vue';
-import { fetchArchive, formatDate, isUuid, type RoomArchive } from './roomHistory';
+import type { RoomExistsResponse } from '@/types';
+import ComfirmButton from '@/modals/components/ComfirmButton.vue';
+import { fetchArchive, formatDate, isUuid, type RoomArchive } from '@/roomHistory';
 
 const route = useRoute();
 const router = useRouter();

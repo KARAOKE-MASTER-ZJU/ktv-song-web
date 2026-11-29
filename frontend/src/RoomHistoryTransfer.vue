@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import ComfirmButton from './modals/components/ComfirmButton.vue';
-import { fetchArchive, formatDate, isUuid, readRoomHistory, rememberRoom, type RoomHistoryEntry } from './roomHistory';
+import ComfirmButton from '@/modals/components/ComfirmButton.vue';
+import { fetchArchive, formatDate, isUuid, readRoomHistory, rememberRoom, type RoomHistoryEntry } from '@/roomHistory';
 
 const rooms = ref<RoomHistoryEntry[]>([]);
 const selected = ref<string[]>([]);

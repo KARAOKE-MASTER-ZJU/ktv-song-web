@@ -1,11 +1,11 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
-import Home from '../Home.vue'
-import RoomPage from '../pages/RoomPage.vue'
+import Home from '@/Home.vue'
+import RoomPage from '@/pages/RoomPage.vue'
 
 const routes = [
-    { path: '/history', name: 'RoomHistory', component: () => import('../RoomHistory.vue') },
-    { path: '/history/transfer', name: 'RoomHistoryTransfer', component: () => import('../RoomHistoryTransfer.vue') },
-    { path: '/history/:uuid', name: 'RoomArchive', component: () => import('../RoomArchive.vue') },
+    { path: '/history', name: 'RoomHistory', component: () => import('@/RoomHistory.vue') },
+    { path: '/history/transfer', name: 'RoomHistoryTransfer', component: () => import('@/RoomHistoryTransfer.vue') },
+    { path: '/history/:uuid', name: 'RoomArchive', component: () => import('@/RoomArchive.vue') },
     {
         path: '/',
         name: 'Home',

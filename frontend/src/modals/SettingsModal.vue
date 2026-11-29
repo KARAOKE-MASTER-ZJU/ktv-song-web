@@ -77,13 +77,13 @@
 
 <script setup lang="ts">
 import { reactive, watch, type PropType } from 'vue';
-import type { RoomSettings } from '../types';
-import SettingText from './components/SettingText.vue';
-import SettingSegment from './components/SettingSegment.vue';
-import SettingSwitch from './components/SettingSwitch.vue';
-import SettingCollapse from "./components/SettingCollapse.vue";
-import ComfirmButton from "./components/ComfirmButton.vue";
-import { useBackdropClose } from '../composables/useBackdropClose';
+import type { RoomSettings } from '@/types';
+import SettingText from '@/modals/components/SettingText.vue';
+import SettingSegment from '@/modals/components/SettingSegment.vue';
+import SettingSwitch from '@/modals/components/SettingSwitch.vue';
+import SettingCollapse from "@/modals/components/SettingCollapse.vue";
+import ComfirmButton from "@/modals/components/ComfirmButton.vue";
+import { useBackdropClose } from '@/composables/useBackdropClose';
 
 const props = defineProps({
     modelValue: Boolean,

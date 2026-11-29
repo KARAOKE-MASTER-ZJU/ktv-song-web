@@ -123,8 +123,8 @@
 
 <script setup lang="ts">
 import type { PropType } from 'vue';
-import { useBackdropClose } from '../composables/useBackdropClose';
-import type { BilibiliPartSelection, BilibiliSearchVideo } from '../types/bilibili';
+import { useBackdropClose } from '@/composables/useBackdropClose';
+import type { BilibiliPartSelection, BilibiliSearchVideo } from '@/types/bilibili';
 
 const props = defineProps({
     modelValue: Boolean,

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
-import { formatDate, readRoomHistory, type RoomHistoryEntry } from './roomHistory';
+import { formatDate, readRoomHistory, type RoomHistoryEntry } from '@/roomHistory';
 
 const rooms = ref<RoomHistoryEntry[]>([]);
 const message = ref('');

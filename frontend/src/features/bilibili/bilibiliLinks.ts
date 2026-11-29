@@ -1,5 +1,5 @@
-import type { RoomSettings } from '../../types';
-import type { SongDraft } from '../../types/song';
+import type { RoomSettings } from '@/types';
+import type { SongDraft } from '@/types/song';
 
 const BILIBILI_SHORT_HOSTS = new Set(['b23.tv', 'bili22.cn', 'bili23.cn', 'bili33.cn', 'bili2233.cn']);
 

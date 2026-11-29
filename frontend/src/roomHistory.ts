@@ -1,4 +1,4 @@
-import type { SongLists } from './types/song';
+import type { SongLists } from '@/types/song';
 
 export interface RoomHistoryEntry {
     uuid: string;

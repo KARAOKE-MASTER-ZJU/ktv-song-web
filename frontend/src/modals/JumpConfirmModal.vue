@@ -43,8 +43,8 @@
 
 <script setup lang="ts">
 import type { PropType } from 'vue';
-import ComfirmButton from './components/ComfirmButton.vue';
-import { useBackdropClose } from '../composables/useBackdropClose';
+import ComfirmButton from '@/modals/components/ComfirmButton.vue';
+import { useBackdropClose } from '@/composables/useBackdropClose';
 
 defineProps({
     modelValue: String as PropType<string | null>,

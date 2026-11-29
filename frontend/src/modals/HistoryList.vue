@@ -52,7 +52,7 @@
 
 <script setup lang="ts">
 import { computed, type PropType } from 'vue';
-import type { Song } from '../types/song';
+import type { Song } from '@/types/song';
 
 const props = defineProps({
     active: Boolean,

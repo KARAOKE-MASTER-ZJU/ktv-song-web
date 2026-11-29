@@ -85,7 +85,7 @@
 <script setup lang="ts">
 import type { PropType } from 'vue';
 import draggable from 'vuedraggable';
-import type { QueueDragChange, QueueItem, Song } from '../types/song';
+import type { QueueDragChange, QueueItem, Song } from '@/types/song';
 
 defineProps({
     active: Boolean,

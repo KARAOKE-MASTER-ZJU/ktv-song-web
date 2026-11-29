@@ -1,7 +1,7 @@
 import { ref } from 'vue';
-import { normalizeBilibiliTitle } from './bilibiliLinks';
-import type { BilibiliPartSelection, BilibiliSearchResponse, BilibiliSearchVideo, BilibiliVideoPart } from '../../types/bilibili';
-import type { SongDraft } from '../../types/song';
+import { normalizeBilibiliTitle } from '@/features/bilibili/bilibiliLinks';
+import type { BilibiliPartSelection, BilibiliSearchResponse, BilibiliSearchVideo, BilibiliVideoPart } from '@/types/bilibili';
+import type { SongDraft } from '@/types/song';
 
 interface BilibiliSearchOptions {
     enqueue: (draft: SongDraft) => Promise<boolean>;

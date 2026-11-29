@@ -1,5 +1,5 @@
 import { computed, ref, watch } from 'vue';
-import type { FavoriteSong, SongDraft } from '../../types/song';
+import type { FavoriteSong, SongDraft } from '@/types/song';
 
 export function useFavorites(parseLink: (url: string) => Promise<string | undefined>) {
     const favorites = ref<FavoriteSong[]>(JSON.parse(localStorage.getItem('ktv_favorites') || '[]'));

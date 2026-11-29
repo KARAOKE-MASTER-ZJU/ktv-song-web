@@ -1,16 +1,16 @@
 import { computed, ref, watch, type Ref } from 'vue';
-import type { ToastType } from '../../types';
+import type { ToastType } from '@/types';
 import type {
     EditSongOperation, QueueItem, QueueOperation, Song,
     SongDraft, SongLists, SongListResponse, SongMutationResponse, SongPatch,
-} from '../../types/song';
+} from '@/types/song';
 import {
     requestAddSong, requestEditSong, requestQueueOperation, requestShuffle,
     requestSongList, requestSwitchSong, requestUndoSung,
     type RoomActionResponse, type RoomId, type SongDirection,
-} from './roomApi';
-import { afterQueueItemExit, animateQueueEntry, animateTopEntry, prepareQueueTransition, prepareTopEntry } from './queueAnimations';
-import { EMPTY_LIST_HASH, getSongListHash } from './songList';
+} from '@/features/room/roomApi';
+import { afterQueueItemExit, animateQueueEntry, animateTopEntry, prepareQueueTransition, prepareTopEntry } from '@/features/room/queueAnimations';
+import { EMPTY_LIST_HASH, getSongListHash } from '@/features/room/songList';
 
 type AddSongAttempt = { roomId: RoomId; song: Song };
 type PlaylistSyncStatus = 'FETCHING' | 'SUCCESS' | 'FAILED';

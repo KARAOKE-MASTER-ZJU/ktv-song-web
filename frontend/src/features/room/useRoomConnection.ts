@@ -1,4 +1,4 @@
-import type { RemotePlaybackSnapshot } from '../../types/remote';
+import type { RemotePlaybackSnapshot } from '@/types/remote';
 
 export type RoomNotice =
     | { type: 'remote:apps' }

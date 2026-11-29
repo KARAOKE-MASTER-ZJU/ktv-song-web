@@ -29,10 +29,10 @@
 
 <script setup lang="ts">
 import type { PropType } from 'vue';
-import type { RoomPage } from '../types';
-import RemoteControlIcon from '../components/icons/RemoteControlIcon.vue';
+import type { RoomPage } from '@/types';
+import RemoteControlIcon from '@/components/icons/RemoteControlIcon.vue';
 // 暂时下线「歌曲库」选项；恢复时取消下面这行 import 与模板里对应按钮的注释
-// import LibraryBigIcon from '../components/icons/LibraryBigIcon.vue';
+// import LibraryBigIcon from '@/components/icons/LibraryBigIcon.vue';
 
 defineProps({ modelValue: { type: String as PropType<RoomPage>, default: 'control' } });
 defineEmits<{ 'update:modelValue': [page: RoomPage] }>();

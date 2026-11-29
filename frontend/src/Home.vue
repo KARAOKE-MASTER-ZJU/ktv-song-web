@@ -79,9 +79,9 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { requestRoomCreation, requestRoomExists } from './features/room/roomApi';
-import type { CreateRoomResponse, RoomExistsResponse } from './types';
-import ComfirmButton from './modals/components/ComfirmButton.vue';
+import { requestRoomCreation, requestRoomExists } from '@/features/room/roomApi';
+import type { CreateRoomResponse, RoomExistsResponse } from '@/types';
+import ComfirmButton from '@/modals/components/ComfirmButton.vue';
 
 const router = useRouter();
 const roomInput = ref('');

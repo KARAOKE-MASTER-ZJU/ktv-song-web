@@ -1,4 +1,4 @@
-import type { EditSongOperation, QueueOperation, Song, SongMutationResponse } from '../../types/song';
+import type { EditSongOperation, QueueOperation, Song, SongMutationResponse } from '@/types/song';
 
 export type RoomId = string | null | readonly (string | null)[] | undefined;
 export type SongDirection = 'next' | 'prev';

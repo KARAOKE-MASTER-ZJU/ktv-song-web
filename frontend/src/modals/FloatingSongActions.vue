@@ -43,8 +43,8 @@
 </template>
 
 <script setup lang="ts">
-import ComfirmButton from './components/ComfirmButton.vue';
-import RefreshIcon from '../components/icons/RefreshIcon.vue';
+import ComfirmButton from '@/modals/components/ComfirmButton.vue';
+import RefreshIcon from '@/components/icons/RefreshIcon.vue';
 
 defineProps({
     isRefreshing: Boolean,

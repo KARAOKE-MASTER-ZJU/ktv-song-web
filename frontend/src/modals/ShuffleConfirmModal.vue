@@ -42,8 +42,8 @@
 </template>
 
 <script setup lang="ts">
-import ComfirmButton from './components/ComfirmButton.vue';
-import { useBackdropClose } from '../composables/useBackdropClose';
+import ComfirmButton from '@/modals/components/ComfirmButton.vue';
+import { useBackdropClose } from '@/composables/useBackdropClose';
 
 defineProps({
     modelValue: Boolean

@@ -1,6 +1,6 @@
 import { ref, watch, onUnmounted, type Ref } from 'vue';
 import type { LocationQueryValue } from 'vue-router';
-import type { RemoteAppOption, RemoteAppState } from '../types/remote';
+import type { RemoteAppOption, RemoteAppState } from '@/types/remote';
 
 type RoomQuery = LocationQueryValue | LocationQueryValue[] | undefined;
 type RemoteStateResponse = ({ success: true; apps: RemoteAppState[] } | { success: false }) & { msg?: string };

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { PropType } from 'vue';
-import type { RemoteQualityGroup } from '../../types/remote';
-import ControlPanel from './ControlPanel.vue';
-import ControlIcon from '../icons/ControlIcon.vue';
+import type { RemoteQualityGroup } from '@/types/remote';
+import ControlPanel from '@/components/remote/ControlPanel.vue';
+import ControlIcon from '@/components/icons/ControlIcon.vue';
 
 defineProps({
     quality: { type: String, default: '' },

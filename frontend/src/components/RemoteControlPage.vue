@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch, type PropType } from 'vue';
-import type { RemoteAppOption, RemoteCapabilities, RemoteCommand, RemotePlaybackSnapshot, RemoteQualityGroup, RemoteSong } from '../types/remote';
-import { usePlaybackProgress } from '../composables/usePlaybackProgress';
-import RemoteAppSelect from './remote/RemoteAppSelect.vue';
-import RemotePlayback from './remote/RemotePlayback.vue';
-import RemoteVolume from './remote/RemoteVolume.vue';
-import RemoteDisplaySettings from './remote/RemoteDisplaySettings.vue';
-import '../styles/remote-control.css';
+import type { RemoteAppOption, RemoteCapabilities, RemoteCommand, RemotePlaybackSnapshot, RemoteQualityGroup, RemoteSong } from '@/types/remote';
+import { usePlaybackProgress } from '@/composables/usePlaybackProgress';
+import RemoteAppSelect from '@/components/remote/RemoteAppSelect.vue';
+import RemotePlayback from '@/components/remote/RemotePlayback.vue';
+import RemoteVolume from '@/components/remote/RemoteVolume.vue';
+import RemoteDisplaySettings from '@/components/remote/RemoteDisplaySettings.vue';
+import '@/styles/remote-control.css';
 
 const props = defineProps({
     song: { type: Object as PropType<RemoteSong | null>, default: null },

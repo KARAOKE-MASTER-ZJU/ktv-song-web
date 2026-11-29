@@ -1,5 +1,5 @@
 import { sha256 } from 'js-sha256';
-import type { Song, SongLists } from '../../types/song';
+import type { Song, SongLists } from '@/types/song';
 
 export const EMPTY_LIST_HASH = 'EMPTY_LIST_HASH';
 
