@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import Home from '../Home.vue'
-import AppMain from '../App.vue'
+import RoomPage from '../pages/RoomPage.vue'
 
 const routes = [
     { path: '/history', name: 'RoomHistory', component: () => import('../RoomHistory.vue') },
@@ -14,7 +14,7 @@ const routes = [
     {
         path: '/room',
         name: 'Room',
-        component: AppMain
+        component: RoomPage
     }
 ] satisfies RouteRecordRaw[]
 

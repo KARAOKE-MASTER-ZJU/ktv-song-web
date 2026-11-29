@@ -45,7 +45,7 @@ const isExpanded = ref(false);
 @reference "tailwindcss";
 
 .collapse-container {
-    /* === 局部样式变量 (对接 App.vue) === */
+    /* === 局部样式变量 (对接 RoomPage.vue) === */
     --collapse-bg: var(--brand-color-bg);       /* 容器背景色 */
     --collapse-border: var(--border-base);      /* 容器边框色 */
     --header-hover-bg: var(--brand-color-light); /* 悬停/激活时的底色 */

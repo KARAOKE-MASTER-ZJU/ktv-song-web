@@ -62,7 +62,7 @@ const handleBlur = () => {
 @reference "tailwindcss";
 
 .setting-text-container {
-    /* === 1. 颜色变量 (对接 App.vue) === */
+    /* === 1. 颜色变量 (对接 RoomPage.vue) === */
     --st-bg: var(--brand-color-bg);       /* 容器背景色 */
     --st-border: var(--border-base);      /* 容器边框色 */
     --st-title-color: var(--text-main);   /* 标题文字颜色 */

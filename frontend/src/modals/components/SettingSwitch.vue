@@ -37,7 +37,7 @@ defineEmits<{ 'update:modelValue': [value: boolean] }>();
     --switch-thumb-size: 1rem;            /* 滑块尺寸 */
     --switch-thumb-offset: 0.25rem;       /* 未开启时的边距 (left-1) */
 
-    /* === 2. 颜色变量 (对接 App.vue) === */
+    /* === 2. 颜色变量 (对接 RoomPage.vue) === */
     --switch-bg: var(--brand-color-bg);   /* 容器背景色 */
     --switch-border: var(--border-base);  /* 容器边框色 */
 

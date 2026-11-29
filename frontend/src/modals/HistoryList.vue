@@ -76,7 +76,7 @@ const processedHistory = computed(() => {
 @reference "tailwindcss";
 
 .history-list-container {
-    /* === 变量映射 (对接 App.vue) === */
+    /* === 变量映射 (对接 RoomPage.vue) === */
     --card-bg: rgba(254, 254, 252, 0.5); /* 对应 bg-slate-50/50，改用主题背景 */
     --card-border: var(--border-base);
     --card-title-color: var(--text-sub);

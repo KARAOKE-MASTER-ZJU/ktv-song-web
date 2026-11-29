@@ -132,7 +132,7 @@ const onAutoInput = (event: Event) => {
 <style scoped>
 @reference "tailwindcss";
 
-/* 继承自 App.vue 的全局变量 */
+/* 继承自 RoomPage.vue 的全局变量 */
 .modal-label {
     @apply text-[10px] font-bold ml-1 uppercase tracking-widest;
     color: var(--brand-color);

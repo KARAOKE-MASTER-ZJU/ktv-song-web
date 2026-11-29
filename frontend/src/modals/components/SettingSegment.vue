@@ -60,7 +60,7 @@ const indicatorStyle = computed(() => {
 @reference "tailwindcss";
 
 .segment-container {
-    /* === 局部变量调节 (对接 App.vue) === */
+    /* === 局部变量调节 (对接 RoomPage.vue) === */
     --seg-bg: var(--brand-color-bg);       /* 整体容器背景 */
     --seg-border: var(--border-base);      /* 容器边框颜色 */
     --seg-track-bg: #e2e8f0;               /* 轨道背景色 (原本的 bg-slate-200) */
