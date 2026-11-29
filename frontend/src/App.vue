@@ -29,19 +29,15 @@ import {
     type RoomActionResponse, type SongDirection,
 } from './features/room/roomApi';
 import { EMPTY_LIST_HASH, getLISIndices, getSongListHash } from './features/room/songList';
+import { useRoomConnection, type RoomNotice } from './features/room/useRoomConnection';
 
 import type { CreateRoomResponse, RoomExistsResponse, RoomPage, RoomSettings, ToastType } from './types';
 import type {
     EditSongOperation, FavoriteSong, QueueDragChange, QueueItem, QueueOperation, Song, SongDraft, SongLists,
     SongListResponse, SongMutationResponse, SongPatch
 } from './types/song';
-import type { RemoteCommand, RemotePlaybackSnapshot } from './types/remote';
+import type { RemoteCommand } from './types/remote';
 
-type RoomSocketMessage =
-    | { type: 'pong' }
-    | { type: 'remote:apps' }
-    | { type: 'remote:state'; appId: string; playback: RemotePlaybackSnapshot }
-    | { type: 'UPDATE'; hash: string };
 type EditableSong = Song | FavoriteSong;
 type AddSongAttempt = { roomId: typeof roomId.value; song: Song };
 
@@ -93,8 +89,6 @@ const cfg = ref<RoomSettings>({
 });
 
 const lastHash = ref(EMPTY_LIST_HASH);
-const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-const wsUrl = `${protocol}//${window.location.host}/api/ws?roomId=${roomId.value}&nickname=${encodeURIComponent(cfg.value.nickname || '')}`;
 
 // 控制页面元素的变量
 const activeTab = ref(localStorage.getItem('ktv_active_tab') || 'queue');
@@ -126,7 +120,7 @@ const remotePlayback = computed(() =>
     remoteApps.value.find(app => app.id === remoteAppId.value)?.playback ?? {}
 );
 // 状态推送直接合并进列表，不再回拉；更旧的快照按 seq 丢弃。
-const applyRemoteState = ({ appId, playback }: Extract<RoomSocketMessage, { type: 'remote:state' }>) => {
+const applyRemoteState = ({ appId, playback }: Extract<RoomNotice, { type: 'remote:state' }>) => {
     if (!appId || !playback) return;
     const app = remoteApps.value.find(item => item.appId === appId);
     if (!app) {
@@ -194,7 +188,7 @@ const showTransientStatus = (status: typeof currentSync.value, delay = 1000) => 
     setTimeout(() => {
         // 根据当前模式恢复基础状态
         if (cfg.value.wsMode) {
-            currentSync.value = (socket && socket.readyState === WebSocket.OPEN)
+            currentSync.value = connection.isSocketOpen()
                 ? SyncStatus.WS_ONLINE
                 : SyncStatus.WS_CONNECTING;
         } else {
@@ -832,7 +826,33 @@ const saveNickname = () => {
     }
 };
 
-let socket: WebSocket | null = null;
+const connection = useRoomConnection({
+    roomId: String(roomId.value),
+    nickname: cfg.value.nickname,
+    isActive: () => !syncDisposed && !roomNotFound.value,
+    isWebSocketMode: () => cfg.value.wsMode,
+    onStatus: status => { currentSync.value = SyncStatus[status]; },
+    onSocketError: () => showTransientStatus(SyncStatus.FAILED),
+    onPoll: requestSync,
+    onRecovery: () => {
+        requestSync();
+        refreshRemoteApps();
+    },
+    onNotice: data => {
+        if (data.type === 'remote:apps') {
+            refreshRemoteApps();
+            return;
+        }
+        if (data.type === 'remote:state') {
+            applyRemoteState(data);
+            return;
+        }
+        // 请求期间保留通知，即使 Hash 等于当前本地值，返回中的快照也可能不同。
+        if (data.type === 'UPDATE' && (updateInFlight || data.hash !== lastHash.value)) {
+            requestSync();
+        }
+    },
+});
 
 // 遥控命令：优先走房间 WS，没有 WS 时退回 HTTP。
 const sendRemoteCommand = ({ command, payload }: Partial<RemoteCommand> = {}) => {
@@ -846,174 +866,26 @@ const sendRemoteCommand = ({ command, payload }: Partial<RemoteCommand> = {}) =>
         payload?: RemoteCommand['payload'];
     } = { appId: app.appId, sessionId: app.sessionId, command };
     if (payload && Object.keys(payload).length) message.payload = payload;
-    if (socket && socket.readyState === WebSocket.OPEN) {
-        socket.send(JSON.stringify({ type: 'remote:command', ...message }));
-        return;
-    }
+    if (connection.send({ type: 'remote:command', ...message })) return;
     fetch(`/api/remote/command?roomId=${encodeURIComponent(String(roomId.value ?? ''))}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(message),
     }).catch(error => console.error('Remote Command Error:', error));
 };
-let pollingTimer: ReturnType<typeof setInterval> | undefined;
-let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
-let pingTimer: ReturnType<typeof setInterval> | undefined;
-let pongTimer: ReturnType<typeof setTimeout> | undefined;
-let recoverySyncTimer: ReturnType<typeof setTimeout> | undefined;
-const WS_PING_INTERVAL = 20000;
-const WS_PONG_TIMEOUT = 10000;
 
-const clearHeartbeat = () => {
-    clearInterval(pingTimer);
-    clearTimeout(pongTimer);
-    pingTimer = undefined;
-    pongTimer = undefined;
-};
-
-const closeSocket = () => {
-    clearHeartbeat();
-    if (!socket) return;
-    const ws = socket;
-    socket = null;
-    ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
-    ws.close();
-};
-
-// 合并 pageshow、visibilitychange、online 和连接成功的相邻通知。
-const requestRecoverySync = () => {
-    if (syncDisposed || roomNotFound.value || recoverySyncTimer !== undefined) return;
-    recoverySyncTimer = setTimeout(() => {
-        recoverySyncTimer = undefined;
-        if (syncDisposed || roomNotFound.value) return;
-        requestSync();
-        refreshRemoteApps();
-    }, 100);
-};
-
-const onVisibilityChange = () => {
-    if (document.visibilityState === 'visible') requestRecoverySync();
-};
-
-// 停止所有同步
 const stopSyncDrivers = () => {
-    clearTimeout(recoverySyncTimer);
-    recoverySyncTimer = undefined;
     syncPending = false;
     clearTimeout(syncRetryTimer);
     syncRetryTimer = undefined;
-    clearTimeout(reconnectTimer);
-    reconnectTimer = undefined;
-    closeSocket();
-    if (pollingTimer) {
-        clearInterval(pollingTimer);
-        pollingTimer = undefined;
-        console.log("Interval HTTP disabled")
-    }
-};
-
-// WebSocket
-const initWebSocket = () => {
-    clearTimeout(reconnectTimer);
-    reconnectTimer = undefined;
-    if (syncDisposed || roomNotFound.value || !cfg.value.wsMode) return;
-    closeSocket();
-    const ws = new WebSocket(wsUrl);
-    socket = ws;
-    const isCurrent = () => socket === ws && !syncDisposed && !roomNotFound.value && cfg.value.wsMode;
-    const reconnect = () => {
-        if (!isCurrent()) return;
-        closeSocket();
-        currentSync.value = SyncStatus.OFFLINE;
-        // 不等待失效连接的 close 事件，避免关闭握手阻塞重连。
-        clearTimeout(reconnectTimer);
-        reconnectTimer = setTimeout(initWebSocket, 3000);
-    };
-    currentSync.value = SyncStatus.WS_CONNECTING;
-    console.log("WebSocket connecting...");
-
-    ws.onopen = () => {
-        if (!isCurrent()) return;
-        currentSync.value = SyncStatus.WS_ONLINE;
-        requestRecoverySync();
-        console.log("WebSocket connected");
-        pingTimer = setInterval(() => {
-            if (!isCurrent() || pongTimer !== undefined) return;
-            if (ws.readyState !== WebSocket.OPEN) return reconnect();
-            pongTimer = setTimeout(() => {
-                if (!isCurrent()) return;
-                console.warn('WS pong 超时，3秒后尝试重连...');
-                reconnect();
-            }, WS_PONG_TIMEOUT);
-            try {
-                ws.send(JSON.stringify({ type: 'ping' }));
-            } catch (err) {
-                console.error('WS 心跳发送失败:', err);
-                reconnect();
-            }
-        }, WS_PING_INTERVAL);
-    };
-
-    ws.onmessage = async (event) => {
-        if (!isCurrent()) return;
-        try {
-            const data: RoomSocketMessage = JSON.parse(event.data);
-            if (data.type === 'pong') {
-                clearTimeout(pongTimer);
-                pongTimer = undefined;
-                return;
-            }
-            if (data.type === 'remote:apps') {
-                refreshRemoteApps();
-                return;
-            }
-            if (data.type === 'remote:state') {
-                applyRemoteState(data);
-                return;
-            }
-            // 请求期间保留通知，即使 Hash 等于当前本地值，返回中的快照也可能不同。
-            if (data.type === 'UPDATE' && (updateInFlight || data.hash !== lastHash.value)) {
-                requestSync();
-            }
-        } catch (e) {
-            console.error("WS Message Error:", e);
-        }
-    };
-
-    ws.onclose = () => {
-        if (!isCurrent()) return;
-        console.warn('WS 连接已断开，3秒后尝试重连...');
-        reconnect();
-    };
-
-    ws.onerror = (err) => {
-        if (!isCurrent()) return;
-        showTransientStatus(SyncStatus.FAILED);
-        console.error('WS 发生错误:', err);
-        reconnect();
-    };
-};
-
-// HTTP轮询
-const initPolling = () => {
-    if (pollingTimer) return;
-    currentSync.value = SyncStatus.POLLING_IDLE;
-    pollingTimer = setInterval(() => {
-        // 轮询与推送共用串行调度
-        requestSync();
-    }, 5000);
-    console.log("Interval HTTP enabled")
+    connection.stop();
 };
 
 // 监听模式变化，切换驱动源
-watch(() => cfg.value.wsMode, (isWS) => {
+watch(() => cfg.value.wsMode, () => {
     if (roomNotFound.value) return;
     stopSyncDrivers();
-    if (isWS) {
-        initWebSocket();
-    } else {
-        initPolling();
-    }
+    connection.start();
 });
 
 const createMissingRoom = async () => {
@@ -1062,29 +934,20 @@ onMounted(async () => {
     }
 
     if (syncDisposed) return;
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    window.addEventListener('pageshow', requestRecoverySync);
-    window.addEventListener('online', requestRecoverySync);
+    connection.listenForRecovery();
 
     if (!cfg.value.nickname) showNicknameModal.value = true;
 
     // 首次进入：触发状态机拉取数据
     requestSync();
 
-    // 根据模式启动对应的驱动
-    if (cfg.value.wsMode) {
-        initWebSocket();
-    } else {
-        initPolling();
-    }
+    connection.start();
 });
 
 onUnmounted(() => {
     syncDisposed = true;
     syncAbortController?.abort();
-    document.removeEventListener('visibilitychange', onVisibilityChange);
-    window.removeEventListener('pageshow', requestRecoverySync);
-    window.removeEventListener('online', requestRecoverySync);
+    connection.stopListeningForRecovery();
     stopSyncDrivers();
 });
 
