@@ -9,7 +9,8 @@ import {
     requestSongList, requestSwitchSong, requestUndoSung,
     type RoomActionResponse, type RoomId, type SongDirection,
 } from './roomApi';
-import { EMPTY_LIST_HASH, getLISIndices, getSongListHash } from './songList';
+import { afterQueueItemExit, animateQueueEntry, animateTopEntry, prepareQueueTransition, prepareTopEntry } from './queueAnimations';
+import { EMPTY_LIST_HASH, getSongListHash } from './songList';
 
 type AddSongAttempt = { roomId: RoomId; song: Song };
 type PlaylistSyncStatus = 'FETCHING' | 'SUCCESS' | 'FAILED';
@@ -154,62 +155,13 @@ export function useRoomPlaylist({
                     return;
                 }
 
-                // 计算 ID 映射（仅基于 queued）
-                const oldIdMap = new Map<string, number>();
-                oldQueued.forEach((s, i) => {
-                    if (!s.isDeleting) oldIdMap.set(s.id, i);
-                });
-
-                // 识别“主动移动”的 ID（仅考虑 queued）
-                const source = newQueuedSongsData.map(s => oldIdMap.get(s.id) ?? -1);
-                const lisIndices = new Set(getLISIndices(source));
-
-                const activeMoveIds = new Set<string>();
-                newQueuedSongsData.forEach((s, newIdx) => {
-                    const oldIdx = oldIdMap.get(s.id);
-                    if (oldIdx !== undefined && oldIdx !== newIdx && !lisIndices.has(newIdx)) {
-                        activeMoveIds.add(s.id);
-                    }
-                });
-
-                // 让删除项和“改动项”一起执行退出动画（仅针对老的 queued）
-                const newIdSet = new Set(newQueuedSongsData.map(s => s.id));
-                oldQueued.forEach(s => {
-                    if (!newIdSet.has(s.id) || activeMoveIds.has(s.id)) {
-                        s.isDeleting = true;
-                    }
-                });
-
+                const transition = prepareQueueTransition(oldQueued, newQueuedSongsData);
                 // 队列应用完成后再允许补拉，避免旧动画回调覆盖下一次结果。
-                await new Promise<void>(resolve => setTimeout(resolve, 350));
+                await transition.exitFinished;
                 if (syncDisposed) return;
-                queued.value = newQueuedSongsData.map((s, newIdx) => {
-                    const oldIdx = oldIdMap.get(s.id);
-                    const isNew = oldIdx === undefined;
-                    const isActiveMove = activeMoveIds.has(s.id);
-                    const isAffected = !isNew && !isActiveMove && oldIdx !== newIdx;
-                    return {
-                        ...s,
-                        isMoved: isActiveMove,
-                        isNew: (isNew || isActiveMove),
-                        isAffected: isAffected
-                    };
-                });
+                queued.value = transition.createItems();
                 lastHash.value = data.hash;
-                const appliedQueue = queued.value;
-
-                setTimeout(() => {
-                    appliedQueue.forEach(s => {
-                        if (s.isNew) s.isNewActive = true;
-                    });
-                }, 10);
-
-                // 清理状态
-                setTimeout(() => {
-                    appliedQueue.forEach(s => {
-                        s.isNew = s.isAffected = s.isNewActive = false;
-                    });
-                }, 600);
+                animateQueueEntry(queued.value);
             }
         } finally {
             clearTimeout(timeout);
@@ -322,9 +274,7 @@ export function useRoomPlaylist({
     };
 
     const removeSong = (songObj: QueueItem) => {
-        songObj.isDeleting = true;
-
-        setTimeout(async () => {
+        afterQueueItemExit(songObj, 'remove', async () => {
             // 从 queued / singing / sung 中移除
             const qIdx = queued.value.findIndex(s => s.id === songObj.id);
             if (qIdx !== -1) queued.value.splice(qIdx, 1);
@@ -333,51 +283,32 @@ export function useRoomPlaylist({
             await commitOp({
                 song: songObj, toIndex: -1
             });
-        }, 400); // 调整为 400ms 以匹配 CSS 坍塌速度
+        });
     };
 
     const moveToTop = async (song: QueueItem) => {
         // 如果已经在第一位，无需操作
         if (queueList.value[0]?.id === song.id) return;
 
-        // 这里的逻辑与 load 中的“主动移动”一致
         const oldIndex = queued.value.findIndex(s => s.id === song.id);
         if (oldIndex === -1) return;
 
-        song.isDeleting = true;
-
-        setTimeout(async () => {
+        afterQueueItemExit(song, 'move', async () => {
             // 从原位置移除
             const [movedItem] = queued.value.splice(oldIndex, 1);
             // 插入到最前面 (待唱列表最前面)
             queued.value.unshift(movedItem);
 
-            // 重置状态并触发高亮
-            movedItem.isDeleting = false;
-            movedItem.isNew = true;
+            prepareTopEntry(movedItem);
 
             // 发送给后端，toIndex: 目标顺位
             const success = await commitOp({
                 song: movedItem, toIndex: 0
             });
 
-            setTimeout(() => {
-                movedItem.isNewActive = true;
-            }, 10);
-
-            if (!success) {
-                requestSync();
-            } else {
-                setTimeout(() => {
-                    movedItem.isNew = false;
-                    movedItem.isNewActive = false;
-                    movedItem.isTop = true;
-                    setTimeout(() => {
-                        movedItem.isTop = false;
-                    }, 1200);
-                }, 600);
-            }
-        }, 350);
+            animateTopEntry(movedItem, success);
+            if (!success) requestSync();
+        });
     };
 
     const undoSung = async (song: Song) => {
