@@ -1,16 +1,21 @@
-<script setup>
-import { computed, ref } from 'vue';
+<script setup lang="ts">
+import { computed, ref, type PropType } from 'vue';
+import type { RemoteAppOption } from '../../types/remote';
 import ControlIcon from '../icons/ControlIcon.vue';
 import RefreshIcon from '../icons/RefreshIcon.vue';
 import { useBackdropClose } from '../../composables/useBackdropClose';
 
 const props = defineProps({
     modelValue: { type: String, default: '' },
-    apps: { type: Array, default: () => [] },
+    apps: { type: Array as PropType<RemoteAppOption[]>, default: () => [] },
     error: { type: String, default: '' }
 });
-const emit = defineEmits(['update:modelValue', 'select', 'refresh']);
-const dialog = ref(null);
+const emit = defineEmits<{
+    'update:modelValue': [appId: string];
+    select: [appId: string];
+    refresh: [];
+}>();
+const dialog = ref<HTMLDialogElement | null>(null);
 const expanded = ref(false);
 const refreshVersion = ref(0);
 const refreshAnimating = ref(false);
@@ -20,14 +25,14 @@ const { onBackdropPointerDown, onBackdropClick } = useBackdropClose(() => dialog
 
 function openPicker() {
     refreshAnimating.value = false;
-    dialog.value.showModal();
+    dialog.value?.showModal();
     expanded.value = true;
 }
 
-function selectApp(appId) {
+function selectApp(appId: string) {
     emit('update:modelValue', appId);
     emit('select', appId);
-    dialog.value.close();
+    dialog.value?.close();
 }
 
 function refreshApps() {
@@ -36,8 +41,8 @@ function refreshApps() {
     emit('refresh');
 }
 
-function finishRefreshAnimation(event) {
-    if (event.target.isConnected) refreshAnimating.value = false;
+function finishRefreshAnimation(event: AnimationEvent) {
+    if (event.target instanceof Node && event.target.isConnected) refreshAnimating.value = false;
 }
 </script>
 
@@ -72,7 +77,7 @@ function finishRefreshAnimation(event) {
                     <span class="remote-app-hint">在 App 设置里开启「网页遥控」后才会出现</span>
                 </p>
             </div>
-            <button type="button" class="remote-dialog-cancel" @click="dialog.close()">取消</button>
+            <button type="button" class="remote-dialog-cancel" @click="dialog?.close()">取消</button>
         </dialog>
     </Teleport>
 </template>

@@ -24,7 +24,7 @@
                             name="bilibili_search_keyword"
                             autocomplete="on"
                             :value="searchKeyword"
-                            @input="$emit('update:searchKeyword', $event.target.value)"
+                            @input="$emit('update:searchKeyword', ($event.target as HTMLInputElement).value)"
                             @keyup.enter="$emit('search')"
                             class="modal-search-input flex-1 px-4 py-3 rounded-2xl outline-none border-2 border-transparent transition text-sm"
                             placeholder="输入歌名或歌曲关键词"
@@ -54,10 +54,10 @@
                 </div>
 
                 <div class="space-y-3">
-                    <input :value="form.title" @input="$emit('update:form', { ...form, title: $event.target.value })"
+                    <input :value="form.title" @input="$emit('update:form', { ...form, title: ($event.target as HTMLInputElement).value })"
                            class="modal-input"
                            placeholder="歌曲标题">
-                    <input :value="form.url" @input="$emit('update:form', { ...form, url: $event.target.value })"
+                    <input :value="form.url" @input="$emit('update:form', { ...form, url: ($event.target as HTMLInputElement).value })"
                            class="modal-input"
                            placeholder="跳转链接">
                 </div>
@@ -84,7 +84,10 @@
     </transition>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue';
+import type { BilibiliPartSelection, BilibiliSearchVideo } from '../types/bilibili';
+import type { SongDraft } from '../types/song';
 import ComfirmButton from './components/ComfirmButton.vue';
 import { useBackdropClose } from '../composables/useBackdropClose';
 
@@ -94,22 +97,22 @@ const props = defineProps({
     searchKeyword: String,
     searchLoading: Boolean,
     autoInput: String,            // 自动输入的内容
-    form: Object                  // 表单对象 {title, url}
+    form: { type: Object as PropType<SongDraft>, required: true }
 });
 
-const emit = defineEmits([
-    'update:modelValue',
-    'update:isAddingToFavorites',
-    'update:searchKeyword',
-    'update:autoInput',
-    'update:form',
-    'search',
-    'toggle-parts',
-    'select-result',
-    'select-part',
-    'auto-recognize',
-    'submit'
-]);
+const emit = defineEmits<{
+    'update:modelValue': [visible: boolean];
+    'update:isAddingToFavorites': [addingToFavorites: boolean];
+    'update:searchKeyword': [keyword: string];
+    'update:autoInput': [value: string];
+    'update:form': [form: SongDraft];
+    search: [];
+    'toggle-parts': [bvid: string];
+    'select-result': [item: BilibiliSearchVideo];
+    'select-part': [selection: BilibiliPartSelection];
+    'auto-recognize': [value: string];
+    submit: [];
+}>();
 
 const handleClose = () => {
     emit('update:modelValue', false);
@@ -123,15 +126,15 @@ const handleClearAll = () => {
     emit('update:form', { title: '', url: '' });
 };
 
-const onAutoInput = (e) => {
-    const value = e.target.value;
+const onAutoInput = (event: Event) => {
+    const value = (event.target as HTMLTextAreaElement).value;
     emit('update:autoInput', value);
     emit('auto-recognize', value);
 };
 
-const onImgError = (event, item) => {
+const onImgError = (event: Event, item: BilibiliSearchVideo) => {
     const img = event?.target;
-    if (!img || !item?.picProxy) return;
+    if (!(img instanceof HTMLImageElement) || !item?.picProxy) return;
     if (typeof img.src === 'string' && img.src.includes('/api/bilibiliImage')) return;
     img.src = item.picProxy;
 };

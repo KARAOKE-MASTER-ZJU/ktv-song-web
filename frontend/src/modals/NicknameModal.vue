@@ -18,7 +18,7 @@
                 </div>
 
                 <input :value="tempNickname"
-                       @input="$emit('update:tempNickname', $event.target.value)"
+                       @input="$emit('update:tempNickname', ($event.target as HTMLInputElement).value)"
                        @keyup.enter="handleSave"
                        class="nickname-input"
                        placeholder="输入昵称..."
@@ -37,17 +37,22 @@
     </transition>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue';
 import ComfirmButton from './components/ComfirmButton.vue';
 import { useBackdropClose } from '../composables/useBackdropClose';
 
 const props = defineProps({
     modelValue: Boolean, // showNicknameModal
-    tempNickname: String,
+    tempNickname: String as PropType<string | null>,
     hasNickname: Boolean // 外部传入的 nickname 是否存在的判断结果
 });
 
-const emit = defineEmits(['update:modelValue', 'update:tempNickname', 'save']);
+const emit = defineEmits<{
+    'update:modelValue': [isOpen: boolean];
+    'update:tempNickname': [nickname: string];
+    save: [];
+}>();
 
 const handleClose = () => {
     // 只有当已经有昵称时，点击背景才允许关闭

@@ -10,8 +10,8 @@
                 ></div>
 
                 <button
-                    v-for="(opt, index) in options"
-                    :key="opt.value"
+                    v-for="opt in options"
+                    :key="`${typeof opt.value}:${opt.value}`"
                     @click="$emit('update:modelValue', opt.value)"
                     class="segment-btn"
                     :class="{ 'is-active': modelValue === opt.value }"
@@ -24,20 +24,20 @@
     </div>
 </template>
 
-<script setup>
-import { computed } from 'vue';
+<script setup lang="ts" generic="T extends string | number | boolean">
+import { computed, type PropType } from 'vue';
 
 const props = defineProps({
-    modelValue: [String, Number, Boolean],
+    modelValue: [String, Number, Boolean] as PropType<T>,
     title: String,
     description: String,
     options: {
-        type: Array,
+        type: Array as PropType<readonly { label: string; value: T }[]>,
         default: () => []
     }
 });
 
-defineEmits(['update:modelValue']);
+defineEmits<{ 'update:modelValue': [value: T] }>();
 
 const indicatorStyle = computed(() => {
     const count = props.options.length;

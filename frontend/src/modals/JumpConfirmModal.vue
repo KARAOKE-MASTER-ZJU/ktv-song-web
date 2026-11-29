@@ -41,16 +41,20 @@
     </transition>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue';
 import ComfirmButton from './components/ComfirmButton.vue';
 import { useBackdropClose } from '../composables/useBackdropClose';
 
 defineProps({
-    modelValue: String,
+    modelValue: String as PropType<string | null>,
     songTitle: String
 });
 
-const emit = defineEmits(['update:modelValue', 'confirm']);
+const emit = defineEmits<{
+    'update:modelValue': [value: null];
+    confirm: [];
+}>();
 
 const { onBackdropPointerDown, onBackdropClick } = useBackdropClose(() => emit('update:modelValue', null));
 </script>

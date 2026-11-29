@@ -6,11 +6,13 @@
     </button>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue';
+
 defineProps({
     type: {
-        type: String,
-        default: 'primary' // primary 或 secondary
+        type: String as PropType<'primary' | 'secondary'>,
+        default: 'primary'
     }
 });
 </script>

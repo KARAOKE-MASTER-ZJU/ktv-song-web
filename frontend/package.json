@@ -16,6 +16,7 @@
     "scripts": {
         "dev": "vite",
         "build": "vite build",
+        "typecheck": "vue-tsc --noEmit",
         "preview": "vite preview",
         "start": "node start-frontend.cjs"
     },
@@ -26,14 +27,17 @@
     },
     "devDependencies": {
         "@tailwindcss/postcss": "^4.3.5",
+        "@types/node": "^22.20.7",
         "@vitejs/plugin-vue": "^6.0.11",
         "autoprefixer": "^10.7.0",
         "js-sha256": "^1.1.0",
         "postcss": "^8.5.33",
         "tailwindcss": "^4.3.5",
+        "typescript": "^6.0.3",
         "vite": "^8.3.8",
         "vue": "^3.5.45",
         "vue-router": "^5.5.1",
+        "vue-tsc": "^3.3.14",
         "vuedraggable": "^4.1.0"
     }
 }

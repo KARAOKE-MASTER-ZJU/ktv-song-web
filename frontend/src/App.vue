@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
 import { initUtils, createUUId } from "./utils";
 import { useRoute } from 'vue-router';
@@ -21,6 +21,30 @@ import LibraryBigIcon from './components/icons/LibraryBigIcon.vue';
 import RemoteControlPage from './components/RemoteControlPage.vue';
 import { rememberRoom } from './roomHistory';
 import { useRemoteApps } from './composables/useRemoteApps';
+
+import type { CreateRoomResponse, RoomExistsResponse, RoomPage, RoomSettings, ToastType } from './types';
+import type {
+    FavoriteSong, QueueDragChange, QueueItem, Song, SongDraft, SongLists,
+    SongListResponse, SongMutationResponse, SongPatch
+} from './types/song';
+import type {
+    BilibiliPartSelection, BilibiliSearchResponse, BilibiliSearchVideo, BilibiliVideoPart
+} from './types/bilibili';
+import type { RemoteCommand, RemotePlaybackSnapshot } from './types/remote';
+
+type RoomSocketMessage =
+    | { type: 'pong' }
+    | { type: 'remote:apps' }
+    | { type: 'remote:state'; appId: string; playback: RemotePlaybackSnapshot }
+    | { type: 'UPDATE'; hash: string };
+type ApiResult = { success: boolean; code?: string; msg?: string };
+type EditableSong = Song | FavoriteSong;
+type QueueOperation = { song: Song & { state?: unknown }; toIndex: number };
+type EditSongOperation = { songId: Song['id']; patch: SongPatch; song?: never; toIndex?: never };
+type AddSongAttempt = { roomId: typeof roomId.value; song: Song };
+type CommitOpArgs =
+    | [opData: QueueOperation, apiUrl?: typeof commitApiUrl]
+    | [opData: EditSongOperation, apiUrl: typeof editSongUrl];
 
 // 扩展详细状态定义
 const SyncStatus = Object.freeze({
@@ -60,12 +84,12 @@ watch(roomId, (newRoomId) => {
 const EMPTY_HASH = "EMPTY_LIST_HASH";
 
 // 尝试读取统一存放的配置
-const localData = JSON.parse(localStorage.getItem('ktv_config') || '{}');
+const localData: Partial<RoomSettings> = JSON.parse(localStorage.getItem('ktv_config') || '{}');
 
 // 初始化对象（如果统一配置里没有，就去拿以前分开存的旧 Key）
-const cfg = ref({
+const cfg = ref<RoomSettings>({
     nickname: localData.nickname ?? (localStorage.getItem('ktv_nickname') || ''),
-    jumpMode: localData.jumpMode ?? (localStorage.getItem('ktv_jump_mode') || 'web'),
+    jumpMode: localData.jumpMode ?? ((localStorage.getItem('ktv_jump_mode') as RoomSettings['jumpMode'] | null) || 'web'),
     autoJump: localData.autoJump ?? (localStorage.getItem('ktv_auto_jump') === 'true'),
     hostMode: localData.hostMode ?? (localStorage.getItem('ktv_host_mode') === 'true'),
     wsMode: localData.wsMode ?? (localStorage.getItem('ktv_ws_mode') !== 'false'),
@@ -86,12 +110,11 @@ const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
 const wsUrl = `${protocol}//${window.location.host}/api/ws?roomId=${roomId.value}&nickname=${encodeURIComponent(cfg.value.nickname || '')}`;
 
 // 控制页面元素的变量
-/** @type {import('vue').Ref<String>} */
 const activeTab = ref(localStorage.getItem('ktv_active_tab') || 'queue');
-const activePage = ref('control');
+const activePage = ref<RoomPage>('control');
 const isDragging = ref(false);
-const deletingSong = ref(null);
-const editingSong = ref(null);
+const deletingSong = ref<QueueItem | null>(null);
+const editingSong = ref<EditableSong | null>(null);
 const isEditingCurrentSong = ref(false);
 const savingEdit = ref(false);
 const isAddingToFavorites = ref(false);
@@ -116,7 +139,7 @@ const remotePlayback = computed(() =>
     remoteApps.value.find(app => app.id === remoteAppId.value)?.playback ?? {}
 );
 // 状态推送直接合并进列表，不再回拉；更旧的快照按 seq 丢弃。
-const applyRemoteState = ({ appId, playback }) => {
+const applyRemoteState = ({ appId, playback }: Extract<RoomSocketMessage, { type: 'remote:state' }>) => {
     if (!appId || !playback) return;
     const app = remoteApps.value.find(item => item.appId === appId);
     if (!app) {
@@ -130,30 +153,27 @@ const applyRemoteState = ({ appId, playback }) => {
 };
 const currentSync = ref(SyncStatus.WS_CONNECTING);
 
-// 存储（与后端保持一致的结构）
-/** @type {import('vue').Ref<Song[]>} */
-const queued = ref([]);
-/** @type {import('vue').Ref<Song|null>} */
-const singing = ref(null);
-/** @type {import('vue').Ref<Song[]>} */
-const sung = ref([]);
-const favorites = ref(JSON.parse(localStorage.getItem('ktv_favorites') || '[]'));
+// 歌单状态，待唱项可带界面动画标记
+const queued = ref<QueueItem[]>([]);
+const singing = ref<Song | null>(null);
+const sung = ref<Song[]>([]);
+const favorites = ref<FavoriteSong[]>(JSON.parse(localStorage.getItem('ktv_favorites') || '[]'));
 
 // 临时变量
-const editForm = ref({ title: '', url: '' });
+const editForm = ref<SongDraft>({ title: '', url: '' });
 const favSearchQuery = ref('');
-const tempNickname = ref('');
+const tempNickname = ref<string | null>('');
 // const fileInput = ref(null);
-const form = ref({ title: '', url: '' })
-const pendingJumpUrl = ref(null); // 存储待跳转的 URL
+const form = ref<SongDraft>({ title: '', url: '' })
+const pendingJumpUrl = ref<string | null>(null); // 存储待跳转的 URL
 const jumpSongTitle = ref('');    // 存储待跳转的歌曲标题
 const autoInput = ref('');
 const biliSearchKeyword = ref('');
 const biliSearchLoading = ref(false);
-const biliSearchResults = ref([]);
-const expandedBvid = ref(null);
+const biliSearchResults = ref<BilibiliSearchVideo[]>([]);
+const expandedBvid = ref<string | null>(null);
 const isRefreshing = ref(false);
-const updateStatus = ref(UpdateStatus.IDLE);
+const updateStatus = ref<(typeof UpdateStatus)[keyof typeof UpdateStatus]>(UpdateStatus.IDLE);
 const allowUpdate = computed(() => !isDragging.value && !isRefreshing.value);
 
 let songStateVersion = 0;
@@ -170,7 +190,7 @@ const {
 } = initUtils(lastHash);
 
 // 辅助函数：显示瞬时状态并恢复
-const showTransientStatus = (status, delay = 1000) => {
+const showTransientStatus = (status: typeof currentSync.value, delay = 1000) => {
     currentSync.value = status;
     setTimeout(() => {
         // 根据当前模式恢复基础状态
@@ -186,9 +206,9 @@ const showTransientStatus = (status, delay = 1000) => {
 
 // 全局操作提示
 const toastMsg = ref('');
-const toastType = ref('error');
-let toastTimer = null;
-const showToast = (msg, type = 'error') => {
+const toastType = ref<ToastType>('error');
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+const showToast = (msg: string, type: ToastType = 'error') => {
     toastMsg.value = msg;
     toastType.value = type;
     clearTimeout(toastTimer);
@@ -229,7 +249,7 @@ const openHelp = () => {
 // 逻辑拆分：待唱/正在唱/已唱（与后端一致）
 const queueList = computed({
     get: () => queued.value,
-    set: (newList) => { queued.value = newList; }
+    set: (newList: QueueItem[]) => { queued.value = newList; }
 });
 const historyList = computed(() => sung.value);
 const filteredFavorites = computed(() => {
@@ -278,14 +298,14 @@ watch([allowUpdate, updateStatus], ([canUpdate, status]) => {
 let updateInFlight = false;
 let syncPending = false;
 let syncDisposed = false;
-let syncRetryTimer = null;
-let syncAbortController = null;
+let syncRetryTimer: ReturnType<typeof setTimeout> | undefined;
+let syncAbortController: AbortController | null = null;
 
 // 所有同步入口共用：请求期间只记一次待更新，不打断当前结果的应用。
 const requestSync = () => {
     if (syncDisposed || roomNotFound.value) return;
     clearTimeout(syncRetryTimer);
-    syncRetryTimer = null;
+    syncRetryTimer = undefined;
     if (updateInFlight) {
         syncPending = true;
     } else {
@@ -317,7 +337,7 @@ async function performUpdate() {
             if (failed) {
                 // 只重试读取歌单，不重放点歌、切歌等写操作。
                 syncRetryTimer = setTimeout(() => {
-                    syncRetryTimer = null;
+                    syncRetryTimer = undefined;
                     requestSync();
                 }, 3000);
             } else if (syncPending) {
@@ -328,11 +348,11 @@ async function performUpdate() {
 }
 
 // 收藏相关
-const isFavorited = (song) => {
+const isFavorited = (song: Pick<SongDraft, 'url'>) => {
     return favorites.value.some(f => f.url === song.url);
 };
 
-const toggleFavorite = (song) => {
+const toggleFavorite = (song: SongDraft) => {
     const index = favorites.value.findIndex(f => f.url === song.url);
     if (index > -1) {
         favorites.value.splice(index, 1);
@@ -343,7 +363,7 @@ const toggleFavorite = (song) => {
     }
 };
 
-const addFavoriteToQueue = async (fav) => {
+const addFavoriteToQueue = async (fav: FavoriteSong) => {
     await reAdd({
         title: fav.title,
         url: fav.url
@@ -363,14 +383,15 @@ const exportFavorites = () => {
     URL.revokeObjectURL(url);
 };
 
-const handleImportFile = (event) => {
-    const file = event.target.files[0];
+const handleImportFile = (event: Event) => {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = () => {
         try {
-            const imported = JSON.parse(e.target.result);
+            const imported: SongDraft[] = JSON.parse(reader.result as string);
             if (Array.isArray(imported)) {
                 const currentUrls = new Set(favorites.value.map(f => f.url));
                 const newItems = imported.filter(item => item.title && item.url && !currentUrls.has(item.url)).map(item => ({
@@ -390,14 +411,16 @@ const handleImportFile = (event) => {
             console.error(err);
             alert('解析 JSON 失败');
         }
-        event.target.value = '';
+        input.value = '';
     };
     reader.readAsText(file);
 };
 
 
 //歌曲操作相关
-const commitOp = async (opData, apiUrl = commitApiUrl) => {
+const commitOp = async (
+    ...[opData, apiUrl = commitApiUrl]: CommitOpArgs
+) => {
     let cleanSong = null;
     if (opData.song) {
         const { id, title, url, state, addedBy } = opData.song;
@@ -405,7 +428,7 @@ const commitOp = async (opData, apiUrl = commitApiUrl) => {
     }
 
     try {
-        const res = await fetch(`${apiUrl}?roomId=${roomId.value}`, {
+        const res: SongMutationResponse = await fetch(`${apiUrl}?roomId=${roomId.value}`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             // editSong 只传 { songId, patch }，其余操作沿用 songOperation 的 { idArrayHash, toIndex, song } 格式
             body: JSON.stringify(apiUrl === editSongUrl ? opData : {
@@ -451,7 +474,10 @@ const handleAdd = async () => {
         const { title, url } = form.value;
         resetAddSongState();
         try {
-            const newFav = { id: Date.now(), title, url: await parseBilibiliShortLink(url) };
+            const id = Date.now();
+            const parsedUrl = await parseBilibiliShortLink(url);
+            if (parsedUrl === undefined) throw new Error('未返回歌曲链接');
+            const newFav: FavoriteSong = { id, title, url: parsedUrl };
             if (favorites.value.some(f => f.url === newFav.url)) {
                 showToast('已在收藏中', 'success');
             } else {
@@ -467,7 +493,7 @@ const handleAdd = async () => {
     }
 };
 
-const reAdd = async (song) => {
+const reAdd = async (song: SongDraft) => {
     form.value.title = song.title;
     form.value.url = song.url;
     await handleAdd();
@@ -480,15 +506,16 @@ const add = async () => {
     });
 }
 
-const applyAddedSong = async (data, attempt, expectedVersion) => {
+const applyAddedSong = async (data: SongMutationResponse, attempt: AddSongAttempt, expectedVersion: number) => {
     if (!data.success || !data.hash || !data.song || data.song.id !== attempt.song.id ||
         updateInFlight || !allowUpdate.value || syncDisposed || roomId.value !== attempt.roomId ||
         songStateVersion !== expectedVersion) return false;
     const snapshot = JSON.stringify({ queued: queued.value, singing: singing.value, sung: sung.value });
-    const lists = JSON.parse(snapshot);
+    const lists: SongLists = JSON.parse(snapshot);
+    const { song } = data;
     const alreadyExists = [...lists.queued, ...lists.sung, lists.singing]
-        .some(song => song?.id === data.song.id);
-    if (!alreadyExists) lists.queued.push(data.song);
+        .some(item => item?.id === song.id);
+    if (!alreadyExists) lists.queued.push(song);
     const hash = await getHash(lists);
     // Hash 计算期间可能收到推送或发生本地操作，只有快照仍有效时才能应用。
     if (hash !== data.hash || updateInFlight || !allowUpdate.value || syncDisposed ||
@@ -496,13 +523,13 @@ const applyAddedSong = async (data, attempt, expectedVersion) => {
             queued: queued.value, singing: singing.value, sung: sung.value
         })) return false;
     // 保留已有歌曲对象，让删除、移动、编辑和动画回调继续引用同一对象。
-    if (!alreadyExists) queued.value = [...queued.value, data.song];
+    if (!alreadyExists) queued.value = [...queued.value, song];
     lastHash.value = hash;
     songStateVersion++;
     return true;
 };
 
-const enqueueSong = async ({ title, url, onSuccess }) => {
+const enqueueSong = async ({ title, url, onSuccess }: SongDraft & { onSuccess?: () => Promise<void> }) => {
     const rawUrl = (url || '').trim();
     if (!title || !rawUrl) return false;
     const content = { title, url: rawUrl, addedBy: cfg.value.nickname };
@@ -515,13 +542,13 @@ const enqueueSong = async ({ title, url, onSuccess }) => {
     showBiliSearchModal.value = false;
     resetAddSongState();
     try {
-        const response = await fetch(`${addSongUrl}?roomId=${encodeURIComponent(attempt.roomId)}`, {
+        const response = await fetch(`${addSongUrl}?roomId=${encodeURIComponent(String(attempt.roomId))}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'request-id': attempt.rid },
             body: JSON.stringify({ song: attempt.song })
         });
         let applied = false;
-        let data;
+        let data: SongMutationResponse;
         try {
             data = await response.json();
             if (response.ok) applied = await applyAddedSong(data, attempt, expectedVersion);
@@ -569,7 +596,7 @@ const searchBilibiliSongs = async () => {
 
     biliSearchLoading.value = true;
     try {
-        const res = await fetch(`api/bilibiliSearch?keyword=${encodeURIComponent(keyword)}`).then(r => r.json());
+        const res: BilibiliSearchResponse = await fetch(`api/bilibiliSearch?keyword=${encodeURIComponent(keyword)}`).then(r => r.json());
         biliSearchResults.value = res.success ? (res.items || []) : [];
         if (biliSearchResults.value.length) showBiliSearchModal.value = true;
     } catch (e) {
@@ -580,7 +607,7 @@ const searchBilibiliSongs = async () => {
     }
 };
 
-const trackBilibiliSelection = async (item) => {
+const trackBilibiliSelection = async (item: BilibiliSearchVideo) => {
     try {
         await fetch('api/bilibiliSearch/select', {
             method: 'POST',
@@ -592,13 +619,13 @@ const trackBilibiliSelection = async (item) => {
     }
 };
 
-const getBilibiliSongUrl = (bvid, page) => {
+const getBilibiliSongUrl = (bvid: string, page: number) => {
     // Bilibili App deep link uses `page` (0-based) for 分P.
     if (!page || page <= 1) return `bilibili://video/${bvid}?page=0`;
     return `bilibili://video/${bvid}?page=${page - 1}`;
 };
 
-const buildBilibiliSongTitle = (item, part) => {
+const buildBilibiliSongTitle = (item: BilibiliSearchVideo, part: BilibiliVideoPart | null) => {
     if (!part || !item.parts || item.parts.length <= 1) return item.title;
     return `${item.title} - P${part.page} ${part.part}`;
 };
@@ -623,19 +650,19 @@ const ON_VOCAL_HINT_PATTERNS = [
     /原唱/i
 ];
 
-const hasOffVocalHint = (text) => {
+const hasOffVocalHint = (text: unknown) => {
     const normalizedText = typeof text === 'string' ? text.trim() : '';
     if (!normalizedText) return false;
     return OFF_VOCAL_HINT_PATTERNS.some(pattern => pattern.test(normalizedText));
 };
 
-const hasOnVocalHint = (text) => {
+const hasOnVocalHint = (text: unknown) => {
     const normalizedText = typeof text === 'string' ? text.trim() : '';
     if (!normalizedText) return false;
     return ON_VOCAL_HINT_PATTERNS.some(pattern => pattern.test(normalizedText));
 };
 
-const getVocalHintState = (text) => {
+const getVocalHintState = (text: unknown) => {
     const normalizedText = typeof text === 'string' ? text.trim() : '';
     if (!normalizedText) return 'unknown';
     if (hasOnVocalHint(normalizedText)) return 'vocal';
@@ -643,7 +670,7 @@ const getVocalHintState = (text) => {
     return 'unknown';
 };
 
-const shouldWarnBilibiliInstrumental = (item, part = null) => {
+const shouldWarnBilibiliInstrumental = (item: BilibiliSearchVideo, part: BilibiliVideoPart | null = null) => {
     if (!item) return false;
 
     const hasMultipleParts = Array.isArray(item.parts) && item.parts.length > 1;
@@ -669,14 +696,14 @@ const shouldWarnBilibiliInstrumental = (item, part = null) => {
     return false;
 };
 
-const confirmBilibiliInstrumentalSelection = (item, part = null) => {
+const confirmBilibiliInstrumentalSelection = (item: BilibiliSearchVideo, part: BilibiliVideoPart | null = null) => {
     if (cfg.value.bilibiliInstrumentalWarning === false) return true;
     if (!shouldWarnBilibiliInstrumental(item, part)) return true;
     const songTitle = buildBilibiliSongTitle(item, part);
     return window.confirm(`检测到这首可能是仅伴奏 / off vocal 版本：\n\n${songTitle}\n\n可在搜索界面双击标题打开 B 站确认。\n如果这是误报，也可以在设置中关闭这个提示。\n\n是否继续点歌？`);
 };
 
-const addBilibiliSearchResult = async (item) => {
+const addBilibiliSearchResult = async (item: BilibiliSearchVideo) => {
     const part = item.parts?.[0] || null;
     if (!confirmBilibiliInstrumentalSelection(item, part)) return;
     await enqueueSong({
@@ -688,7 +715,7 @@ const addBilibiliSearchResult = async (item) => {
     });
 };
 
-const addBilibiliPart = async ({ item, part }) => {
+const addBilibiliPart = async ({ item, part }: BilibiliPartSelection) => {
     if (!confirmBilibiliInstrumentalSelection(item, part)) return;
     await enqueueSong({
         title: normalizeBilibiliTitle(buildBilibiliSongTitle(item, part)),
@@ -699,17 +726,17 @@ const addBilibiliPart = async ({ item, part }) => {
     });
 };
 
-const toggleBilibiliParts = (bvid) => {
+const toggleBilibiliParts = (bvid: string) => {
     expandedBvid.value = expandedBvid.value === bvid ? null : bvid;
 };
 
-const previewBilibiliSearchResult = (item) => {
+const previewBilibiliSearchResult = (item: BilibiliSearchVideo) => {
     if (!item?.bvid) return;
     executeJump(getBilibiliSongUrl(item.bvid, 1), cfg.value.jumpMode);
 };
 
 // 点击垃圾桶图标，仅记录要删除的对象并显示弹窗
-const remove = (songObj) => {
+const remove = (songObj: QueueItem) => {
     deletingSong.value = songObj;
 };
 
@@ -733,7 +760,7 @@ const confirmDelete = async () => {
     }, 400); // 调整为 400ms 以匹配 CSS 坍塌速度
 };
 
-const moveToTop = async (song) => {
+const moveToTop = async (song: QueueItem) => {
     // 如果已经在第一位，无需操作
     if (queueList.value[0]?.id === song.id) return;
 
@@ -777,13 +804,12 @@ const moveToTop = async (song) => {
     }, 350);
 };
 
-const undoSung = async (song) => {
+const undoSung = async (song: Song) => {
     try {
 
-        const body = { idArrayHash: lastHash.value };
         if (!song?.id) return;
-        body.songId = song.id;
-        const res = await fetch(`${undoSungUrl}?roomId=${roomId.value}`, {
+        const body = { idArrayHash: lastHash.value, songId: song.id };
+        const res: ApiResult = await fetch(`${undoSungUrl}?roomId=${roomId.value}`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
         }).then(r => r.json());
 
@@ -799,19 +825,19 @@ const undoSung = async (song) => {
 
 let songSwitchPending = false;
 
-const switchSong = async (url) => {
+const switchSong = async (url: typeof nextSongUrl | typeof prevSongUrl) => {
     if (songSwitchPending || syncDisposed || roomNotFound.value) return false;
     songSwitchPending = true;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10000);
     try {
-        const response = await fetch(`${url}?roomId=${encodeURIComponent(roomId.value ?? '')}`, {
+        const response = await fetch(`${url}?roomId=${encodeURIComponent(String(roomId.value ?? ''))}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ idArrayHash: lastHash.value }),
             signal: controller.signal,
         });
-        const res = await response.json().catch(() => null);
+        const res: ApiResult | null = await response.json().catch(() => null);
         if (!response.ok || !res) throw new Error('切歌失败');
         if (res.code === 'REJECT') {
             lastHash.value = EMPTY_HASH;
@@ -823,7 +849,8 @@ const switchSong = async (url) => {
         return res.success === true;
     } catch (error) {
         if (!syncDisposed) {
-            showToast(error.name === 'AbortError' ? '切歌超时，请重试' : '切歌失败，请重试');
+            const timedOut = (error instanceof Error || error instanceof DOMException) && error.name === 'AbortError';
+            showToast(timedOut ? '切歌超时，请重试' : '切歌失败，请重试');
         }
         requestSync();
         return false;
@@ -840,7 +867,7 @@ async function shuffleSongs() {
     showShuffleConfirm.value = false;
     try {
         const response = await fetch(`${shuffleSongUrl}?roomId=${roomId.value}`, { method: 'POST' });
-        const result = await response.json();
+        const result: ApiResult = await response.json();
         if (result.success) {
             requestSync();
         }
@@ -865,7 +892,7 @@ const load = async () => {
             stopSyncDrivers();
             return;
         }
-        const data = await res.json();
+        const data: SongListResponse = await res.json();
         clearTimeout(timeout);
         if (syncDisposed) return;
 
@@ -878,7 +905,7 @@ const load = async () => {
         const loadedUuid = data.list?.uuid || data.uuid || '';
         if (roomUuid.value !== loadedUuid) {
             roomUuid.value = loadedUuid;
-            try { rememberRoom({ uuid: loadedUuid, roomId: roomId.value }); }
+            try { rememberRoom({ uuid: loadedUuid, roomId: roomId.value as string }); }
             catch { showToast('无法保存历史房间，请检查浏览器本地存储权限'); }
         }
         if (data.changed) {
@@ -900,16 +927,16 @@ const load = async () => {
             }
 
             // 计算 ID 映射（仅基于 queued）
-            const oldIdMap = new Map();
+            const oldIdMap = new Map<string, number>();
             oldQueued.forEach((s, i) => {
                 if (!s.isDeleting) oldIdMap.set(s.id, i);
             });
 
             // 识别“主动移动”的 ID（仅考虑 queued）
-            const source = newQueuedSongsData.map(s => oldIdMap.has(s.id) ? oldIdMap.get(s.id) : -1);
+            const source = newQueuedSongsData.map(s => oldIdMap.get(s.id) ?? -1);
             const lisIndices = new Set(getLISIndices(source));
 
-            const activeMoveIds = new Set();
+            const activeMoveIds = new Set<string>();
             newQueuedSongsData.forEach((s, newIdx) => {
                 const oldIdx = oldIdMap.get(s.id);
                 if (oldIdx !== undefined && oldIdx !== newIdx && !lisIndices.has(newIdx)) {
@@ -926,7 +953,7 @@ const load = async () => {
             });
 
             // 队列应用完成后再允许补拉，避免旧动画回调覆盖下一次结果。
-            await new Promise(resolve => setTimeout(resolve, 350));
+            await new Promise<void>(resolve => setTimeout(resolve, 350));
             if (syncDisposed) return;
             queued.value = newQueuedSongsData.map((s, newIdx) => {
                 const oldIdx = oldIdMap.get(s.id);
@@ -962,7 +989,7 @@ const load = async () => {
     }
 };
 
-const goToLink = (song) => {
+const goToLink = (song: SongDraft | null) => {
     if (song && song.url) {
         const url = song.url.trim();
         pendingJumpUrl.value = /^(?:https?|bilibili):\/\//i.test(url) ? url : `https://${url}`;
@@ -982,7 +1009,7 @@ const confirmJump = () => {
     }
 };
 
-const onDragChange = async (evt) => {
+const onDragChange = async (evt: QueueDragChange) => {
     isDragging.value = false;
     if (evt.moved) {
         const { element, newIndex } = evt.moved;
@@ -994,7 +1021,7 @@ const onDragChange = async (evt) => {
 }
 
 // 点击编辑按钮触发
-const startEdit = (song) => {
+const startEdit = (song: EditableSong) => {
     if (!song || savingEdit.value) return;
     editingSong.value = song;
     isEditingCurrentSong.value = song === singing.value;
@@ -1016,7 +1043,7 @@ const handleRefresh = async () => {
 };
 
 // 保存逻辑
-const saveEdit = async (updatedData) => {
+const saveEdit = async (updatedData: SongDraft) => {
     if (savingEdit.value || !updatedData || !updatedData.title || !updatedData.url) return;
 
     const song = editingSong.value;
@@ -1026,11 +1053,11 @@ const saveEdit = async (updatedData) => {
     try {
         if (isEditingCurrentSong.value) {
             // 当前歌曲改用 /api/editSong，仅传实际修改的字段，避免并发改标题和链接互相覆盖
-            const patch = {};
-            for (const field of ['title', 'url']) {
+            const patch: SongPatch = {};
+            for (const field of ['title', 'url'] as const) {
                 if (updatedData[field] !== editForm.value[field]) patch[field] = updatedData[field];
             }
-            if (Object.keys(patch).length === 0 || await commitOp({ songId: song.id, patch }, editSongUrl)) {
+            if (Object.keys(patch).length === 0 || await commitOp({ songId: song.id as Song['id'], patch }, editSongUrl)) {
                 editingSong.value = null;
             }
             return;
@@ -1041,7 +1068,7 @@ const saveEdit = async (updatedData) => {
         const oldData = { title: song.title, url: song.url };
         song.title = updatedData.title;
         song.url = updatedData.url;
-        if (index !== -1 && !await commitOp({ song, toIndex: index })) {
+        if (index !== -1 && !await commitOp({ song: song as Song, toIndex: index })) {
             song.title = oldData.title;
             song.url = oldData.url;
         }
@@ -1052,45 +1079,50 @@ const saveEdit = async (updatedData) => {
 };
 
 const saveNickname = () => {
-    if (tempNickname.value.trim()) {
+    if (tempNickname.value?.trim()) {
         cfg.value.nickname = tempNickname.value.trim();
         tempNickname.value = null;
         showNicknameModal.value = false;
     }
 };
 
-let socket = null;
+let socket: WebSocket | null = null;
 
 // 遥控命令：优先走房间 WS，没有 WS 时退回 HTTP。
-const sendRemoteCommand = ({ command, payload } = {}) => {
+const sendRemoteCommand = ({ command, payload }: Partial<RemoteCommand> = {}) => {
     if (!command) return;
     const app = remoteApps.value.find(item => item.id === remoteAppId.value);
     if (!app) return;
-    const message = { appId: app.appId, sessionId: app.sessionId, command };
+    const message: {
+        appId: string;
+        sessionId: string;
+        command: RemoteCommand['command'];
+        payload?: RemoteCommand['payload'];
+    } = { appId: app.appId, sessionId: app.sessionId, command };
     if (payload && Object.keys(payload).length) message.payload = payload;
     if (socket && socket.readyState === WebSocket.OPEN) {
         socket.send(JSON.stringify({ type: 'remote:command', ...message }));
         return;
     }
-    fetch(`/api/remote/command?roomId=${encodeURIComponent(roomId.value ?? '')}`, {
+    fetch(`/api/remote/command?roomId=${encodeURIComponent(String(roomId.value ?? ''))}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(message),
     }).catch(error => console.error('Remote Command Error:', error));
 };
-let pollingTimer = null;
-let reconnectTimer = null;
-let pingTimer = null;
-let pongTimer = null;
-let recoverySyncTimer = null;
+let pollingTimer: ReturnType<typeof setInterval> | undefined;
+let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+let pingTimer: ReturnType<typeof setInterval> | undefined;
+let pongTimer: ReturnType<typeof setTimeout> | undefined;
+let recoverySyncTimer: ReturnType<typeof setTimeout> | undefined;
 const WS_PING_INTERVAL = 20000;
 const WS_PONG_TIMEOUT = 10000;
 
 const clearHeartbeat = () => {
     clearInterval(pingTimer);
     clearTimeout(pongTimer);
-    pingTimer = null;
-    pongTimer = null;
+    pingTimer = undefined;
+    pongTimer = undefined;
 };
 
 const closeSocket = () => {
@@ -1104,9 +1136,9 @@ const closeSocket = () => {
 
 // 合并 pageshow、visibilitychange、online 和连接成功的相邻通知。
 const requestRecoverySync = () => {
-    if (syncDisposed || roomNotFound.value || recoverySyncTimer !== null) return;
+    if (syncDisposed || roomNotFound.value || recoverySyncTimer !== undefined) return;
     recoverySyncTimer = setTimeout(() => {
-        recoverySyncTimer = null;
+        recoverySyncTimer = undefined;
         if (syncDisposed || roomNotFound.value) return;
         requestSync();
         refreshRemoteApps();
@@ -1120,16 +1152,16 @@ const onVisibilityChange = () => {
 // 停止所有同步
 const stopSyncDrivers = () => {
     clearTimeout(recoverySyncTimer);
-    recoverySyncTimer = null;
+    recoverySyncTimer = undefined;
     syncPending = false;
     clearTimeout(syncRetryTimer);
-    syncRetryTimer = null;
+    syncRetryTimer = undefined;
     clearTimeout(reconnectTimer);
-    reconnectTimer = null;
+    reconnectTimer = undefined;
     closeSocket();
     if (pollingTimer) {
         clearInterval(pollingTimer);
-        pollingTimer = null;
+        pollingTimer = undefined;
         console.log("Interval HTTP disabled")
     }
 };
@@ -1137,7 +1169,7 @@ const stopSyncDrivers = () => {
 // WebSocket
 const initWebSocket = () => {
     clearTimeout(reconnectTimer);
-    reconnectTimer = null;
+    reconnectTimer = undefined;
     if (syncDisposed || roomNotFound.value || !cfg.value.wsMode) return;
     closeSocket();
     const ws = new WebSocket(wsUrl);
@@ -1160,7 +1192,7 @@ const initWebSocket = () => {
         requestRecoverySync();
         console.log("WebSocket connected");
         pingTimer = setInterval(() => {
-            if (!isCurrent() || pongTimer !== null) return;
+            if (!isCurrent() || pongTimer !== undefined) return;
             if (ws.readyState !== WebSocket.OPEN) return reconnect();
             pongTimer = setTimeout(() => {
                 if (!isCurrent()) return;
@@ -1179,10 +1211,10 @@ const initWebSocket = () => {
     ws.onmessage = async (event) => {
         if (!isCurrent()) return;
         try {
-            const data = JSON.parse(event.data);
+            const data: RoomSocketMessage = JSON.parse(event.data);
             if (data.type === 'pong') {
                 clearTimeout(pongTimer);
-                pongTimer = null;
+                pongTimer = undefined;
                 return;
             }
             if (data.type === 'remote:apps') {
@@ -1248,7 +1280,7 @@ const createMissingRoom = async () => {
     createRoomLoading.value = true;
     try {
         const response = await fetch(`/api/createRoom?roomId=${encodeURIComponent(roomId.value)}`, { method: 'POST' });
-        const data = await response.json().catch(() => null);
+        const data: CreateRoomResponse | null = await response.json().catch(() => null);
         if (!response.ok || !data) {
             createRoomError.value = data?.msg || '服务暂不可用，请稍后重试';
         } else if (data.success) {
@@ -1270,8 +1302,8 @@ const createMissingRoom = async () => {
 onMounted(async () => {
     // 房间存在性校验：不存在则进入“房间不存在”全屏状态
     try {
-        const response = await fetch(`api/roomExists?roomId=${encodeURIComponent(roomId.value ?? '')}`);
-        const res = await response.json();
+        const response = await fetch(`api/roomExists?roomId=${encodeURIComponent(String(roomId.value ?? ''))}`);
+        const res: RoomExistsResponse = await response.json();
         if (!response.ok) {
             serviceError.value = res.msg || '服务暂不可用，请稍后重试';
         } else if (res.exists === false) {
@@ -1523,7 +1555,7 @@ onUnmounted(() => {
     </section>
 
     <RemoteControlPage v-show="activePage === 'remote'" v-model:app-id="remoteAppId" :song="singing"
-                       :apps="remoteApps" :room-id="roomId || ''" :playback="remotePlayback"
+                       :apps="remoteApps" :room-id="(roomId || '') as string" :playback="remotePlayback"
                        :apps-error="remoteAppsError" @previous="prevSong" @next="nextSong"
                        @refresh-apps="refreshRemoteApps" @command="sendRemoteCommand" />
 

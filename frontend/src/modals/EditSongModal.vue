@@ -46,16 +46,20 @@
     </transition>
 </template>
 
-<script setup>
-import { ref, watch } from 'vue';
+<script setup lang="ts">
+import { ref, watch, type PropType } from 'vue';
+import type { SongDraft } from '../types/song';
 import ComfirmButton from './components/ComfirmButton.vue';
 import { useBackdropClose } from '../composables/useBackdropClose';
 
 const props = defineProps({
-    modelValue: Object,
+    modelValue: Object as PropType<SongDraft | null>,
 });
 
-const emit = defineEmits(['update:modelValue', 'save']);
+const emit = defineEmits<{
+    'update:modelValue': [value: null];
+    save: [form: SongDraft];
+}>();
 
 const { onBackdropPointerDown, onBackdropClick } = useBackdropClose(() => emit('update:modelValue', null));
 

@@ -1,15 +1,22 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue';
 import ControlPanel from './ControlPanel.vue';
 import ControlRange from './ControlRange.vue';
 import ControlIcon from '../icons/ControlIcon.vue';
 import ComfirmButton from '../../modals/components/ComfirmButton.vue';
 
 defineProps({
-    modelValue: { type: Number, default: null },
+    modelValue: { type: Number as PropType<number | null>, default: null },
     absoluteVolume: { type: Boolean, default: true },
     disabled: Boolean
 });
-defineEmits(['update:modelValue', 'change', 'cancel', 'increase', 'decrease']);
+defineEmits<{
+    'update:modelValue': [value: number];
+    change: [value: number];
+    cancel: [];
+    increase: [];
+    decrease: [];
+}>();
 </script>
 
 <template>

@@ -5,6 +5,7 @@
         "module": "ESNext",
         "moduleResolution": "bundler",
         "strict": true,
+        "types": ["node", "vite/client"],
         "jsx": "preserve",
         "resolveJsonModule": true,
         "isolatedModules": true,

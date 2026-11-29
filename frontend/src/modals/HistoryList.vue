@@ -50,16 +50,22 @@
     </div>
 </template>
 
-<script setup>
-import { computed } from 'vue';
+<script setup lang="ts">
+import { computed, type PropType } from 'vue';
+import type { Song } from '../types/song';
 
 const props = defineProps({
     active: Boolean,
-    historyList: Array,
-    isFavorited: Function
+    historyList: { type: Array as PropType<Song[]>, required: true },
+    isFavorited: { type: Function as PropType<(song: Song) => boolean>, required: true }
 });
 
-const emit = defineEmits(['go-to', 'toggle-favorite', 'undo', 're-add']);
+defineEmits<{
+    'go-to': [song: Song];
+    'toggle-favorite': [song: Song];
+    undo: [song: Song];
+    're-add': [song: Song];
+}>();
 
 const processedHistory = computed(() => {
     return props.historyList.slice().reverse();

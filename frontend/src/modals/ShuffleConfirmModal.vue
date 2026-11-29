@@ -41,15 +41,18 @@
     </transition>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import ComfirmButton from './components/ComfirmButton.vue';
 import { useBackdropClose } from '../composables/useBackdropClose';
 
-const props = defineProps({
+defineProps({
     modelValue: Boolean
 });
 
-const emit = defineEmits(['update:modelValue', 'confirm']);
+const emit = defineEmits<{
+    'update:modelValue': [visible: boolean];
+    confirm: [];
+}>();
 
 const { onBackdropPointerDown, onBackdropClick } = useBackdropClose(() => emit('update:modelValue', false));
 

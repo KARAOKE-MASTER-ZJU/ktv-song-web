@@ -2,16 +2,16 @@
     <div v-show="active" class="queue-list-container" :class="{ dragging }">
         <draggable
             :model-value="queueList"
-            @update:model-value="$emit('update:queueList', $event)"
+            @update:model-value="$emit('update:queueList', $event as QueueItem[])"
             item-key="id"
             handle=".drag-handle"
             ghost-class="ghost-card"
             :animation="300"
             @start="$emit('drag-start')"
             @end="$emit('drag-end')"
-            @change="$emit('drag-change', $event)"
+            @change="$emit('drag-change', $event as QueueDragChange)"
         >
-            <template #item="{ element }">
+            <template #item="{ element }: { element: QueueItem }">
                 <div :key="element.id"
                      @click="$emit('go-to', element)"
                      :is-deleting="element.isDeleting ? 'true' : 'false'"
@@ -82,27 +82,29 @@
     </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue';
 import draggable from 'vuedraggable';
+import type { QueueDragChange, QueueItem, Song } from '../types/song';
 
 defineProps({
     active: Boolean,
-    queueList: Array,
-    isFavorited: Function,
+    queueList: { type: Array as PropType<QueueItem[]>, required: true },
+    isFavorited: { type: Function as PropType<(song: Song) => boolean>, required: true },
     dragging: Boolean
 });
 
-defineEmits([
-    'update:queueList',
-    'drag-start',
-    'drag-end',
-    'drag-change',
-    'go-to',
-    'toggle-favorite',
-    'move-top',
-    'edit',
-    'remove'
-]);
+defineEmits<{
+    'update:queueList': [queue: QueueItem[]];
+    'drag-start': [];
+    'drag-end': [];
+    'drag-change': [change: QueueDragChange];
+    'go-to': [song: QueueItem];
+    'toggle-favorite': [song: QueueItem];
+    'move-top': [song: QueueItem];
+    edit: [song: QueueItem];
+    remove: [song: QueueItem];
+}>();
 </script>
 
 <style scoped>

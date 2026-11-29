@@ -75,8 +75,9 @@
     </transition>
 </template>
 
-<script setup>
-import { reactive, watch } from 'vue';
+<script setup lang="ts">
+import { reactive, watch, type PropType } from 'vue';
+import type { RoomSettings } from '../types';
 import SettingText from './components/SettingText.vue';
 import SettingSegment from './components/SettingSegment.vue';
 import SettingSwitch from './components/SettingSwitch.vue';
@@ -86,14 +87,17 @@ import { useBackdropClose } from '../composables/useBackdropClose';
 
 const props = defineProps({
     modelValue: Boolean,
-    cfg: Object
+    cfg: { type: Object as PropType<RoomSettings>, required: true }
 });
 
-const emit = defineEmits(['update:modelValue', 'update:cfg']);
+const emit = defineEmits<{
+    'update:modelValue': [isOpen: boolean];
+    'update:cfg': [settings: RoomSettings];
+}>();
 
 const { onBackdropPointerDown, onBackdropClick } = useBackdropClose(() => emit('update:modelValue', false));
 
-const draft = reactive({});
+const draft = reactive({ ...props.cfg });
 
 watch(() => props.modelValue, (isOpen) => {
     if (isOpen && props.cfg) {
@@ -109,12 +113,12 @@ const handleConfirm = () => {
 const jumpOptions = [
     { label: '网页', value: 'web' },
     { label: 'App', value: 'app' }
-];
+] as const;
 
 const wsOptions = [
     { label: 'ws', value: true },
     { label: 'http', value: false }
-];
+] as const;
 </script>
 
 <style scoped>

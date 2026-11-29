@@ -1,10 +1,10 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import ComfirmButton from './modals/components/ComfirmButton.vue';
-import { fetchArchive, formatDate, isUuid, readRoomHistory, rememberRoom } from './roomHistory';
+import { fetchArchive, formatDate, isUuid, readRoomHistory, rememberRoom, type RoomHistoryEntry } from './roomHistory';
 
-const rooms = ref([]);
-const selected = ref([]);
+const rooms = ref<RoomHistoryEntry[]>([]);
+const selected = ref<string[]>([]);
 const input = ref('');
 const message = ref('');
 const busy = ref(false);
@@ -29,14 +29,16 @@ async function importRooms() {
     }
     busy.value = true;
     message.value = '正在导入…';
-    const failed = [];
+    const failed: { uuid: string; reason: string }[] = [];
     let count = 0;
     for (const uuid of uuids) {
         try {
             const archive = await fetchArchive(uuid);
             rememberRoom({ uuid, roomId: archive.roomId, createdAt: archive.createdAt });
             count++;
-        } catch (error) { failed.push({ uuid, reason: error.message }); }
+        } catch (error) {
+            failed.push({ uuid, reason: error instanceof Error ? error.message : '读取房间失败，请稍后重试' });
+        }
     }
     reload();
     input.value = failed.map(item => item.uuid).join('\n');
@@ -78,7 +80,7 @@ async function copyRooms() {
                 if (!document.execCommand('copy')) throw new Error('Copy failed');
             } finally {
                 textarea.remove();
-                previousFocus?.focus();
+                if (previousFocus instanceof HTMLElement || previousFocus instanceof SVGElement) previousFocus.focus();
             }
         }
         message.value = `已复制 ${count} 个房间 UUID 到剪贴板，可直接粘贴导入。`;
@@ -108,7 +110,7 @@ async function copyRooms() {
             <h2 class="mt-8 text-lg font-black text-slate-700">导出历史房间</h2>
             <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <label class="flex items-center gap-2 text-sm font-bold text-slate-600 py-2">
-                    <input type="checkbox" :checked="allSelected" :disabled="!rooms.length" class="accent-[#FE3C71] w-4 h-4" @change="selected = $event.target.checked ? rooms.map(room => room.uuid) : []">
+                    <input type="checkbox" :checked="allSelected" :disabled="!rooms.length" class="accent-[#FE3C71] w-4 h-4" @change="selected = ($event.target as HTMLInputElement).checked ? rooms.map(room => room.uuid) : []">
                     全选（{{ rooms.length }}）
                 </label>
                 <span class="text-sm text-slate-400">已选 {{ selected.length }} 个房间</span>

@@ -1,12 +1,13 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import type { RoomExistsResponse } from './types';
 import ComfirmButton from './modals/components/ComfirmButton.vue';
-import { fetchArchive, formatDate, isUuid } from './roomHistory';
+import { fetchArchive, formatDate, isUuid, type RoomArchive } from './roomHistory';
 
 const route = useRoute();
 const router = useRouter();
-const archive = ref(null);
+const archive = ref<RoomArchive | null>(null);
 const loading = ref(false);
 const joining = ref(false);
 const error = ref('');
@@ -27,7 +28,9 @@ async function load() {
         if (!isUuid(uuid)) throw new Error('无效的房间 UUID');
         const data = await fetchArchive(uuid.toLowerCase());
         if (id === requestId) archive.value = data;
-    } catch (err) { if (id === requestId) error.value = err.message || '无法读取存档，请稍后重试'; }
+    } catch (err) {
+        if (id === requestId) error.value = (err instanceof Error && err.message) || '无法读取存档，请稍后重试';
+    }
     finally { if (id === requestId) loading.value = false; }
 }
 watch(() => route.params.uuid, () => {
@@ -38,20 +41,22 @@ watch(() => route.params.uuid, () => {
 onUnmounted(() => { requestId++; });
 
 async function join() {
-    if (joining.value) return;
+    if (joining.value || !archive.value) return;
     joining.value = true;
     error.value = '';
     try {
         const { roomId, uuid } = archive.value;
         const res = await fetch(`/api/roomExists?roomId=${encodeURIComponent(roomId)}&uuid=${encodeURIComponent(uuid)}`);
-        const data = await res.json();
+        const data: RoomExistsResponse = await res.json();
         if (!res.ok) throw new Error(data.msg || '服务暂不可用，请稍后重试');
         if (!data.exists) {
             archive.value.active = false;
             throw new Error('该房间已关闭，仍可查看历史歌单');
         }
         router.push({ name: 'Room', query: { roomId } });
-    } catch (err) { error.value = err.message; }
+    } catch (err) {
+        error.value = err instanceof Error ? err.message : '服务暂不可用，请稍后重试';
+    }
     finally { joining.value = false; }
 }
 </script>

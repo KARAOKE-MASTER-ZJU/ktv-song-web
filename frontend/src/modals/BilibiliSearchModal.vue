@@ -23,7 +23,7 @@
                         name="bilibili_search_keyword"
                         autocomplete="on"
                         :value="searchKeyword"
-                        @input="$emit('update:searchKeyword', $event.target.value)"
+                        @input="$emit('update:searchKeyword', ($event.target as HTMLInputElement).value)"
                         @keyup.enter="$emit('search')"
                         class="modal-search-input flex-1 px-4 py-3 rounded-2xl outline-none border-2 border-transparent transition text-sm"
                         placeholder="输入歌名或歌曲关键词"
@@ -121,29 +121,31 @@
     </transition>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue';
 import { useBackdropClose } from '../composables/useBackdropClose';
+import type { BilibiliPartSelection, BilibiliSearchVideo } from '../types/bilibili';
 
 const props = defineProps({
     modelValue: Boolean,
     searchKeyword: String,
     searchLoading: Boolean,
     searchResults: {
-        type: Array,
+        type: Array as PropType<BilibiliSearchVideo[]>,
         default: () => []
     },
-    expandedBvid: [String, null],
+    expandedBvid: [String, null] as PropType<string | null>,
 });
 
-const emit = defineEmits([
-    'update:modelValue',
-    'update:searchKeyword',
-    'search',
-    'toggle-parts',
-    'select-result',
-    'select-part',
-    'preview',
-]);
+const emit = defineEmits<{
+    'update:modelValue': [visible: boolean];
+    'update:searchKeyword': [keyword: string];
+    search: [];
+    'toggle-parts': [bvid: string];
+    'select-result': [item: BilibiliSearchVideo];
+    'select-part': [selection: BilibiliPartSelection];
+    preview: [item: BilibiliSearchVideo];
+}>();
 
 const handleClose = () => {
     emit('update:modelValue', false);
@@ -151,9 +153,9 @@ const handleClose = () => {
 
 const { onBackdropPointerDown, onBackdropClick } = useBackdropClose(handleClose);
 
-const onImgError = (event, item) => {
+const onImgError = (event: Event, item: BilibiliSearchVideo) => {
     const img = event?.target;
-    if (!img || !item?.picProxy) return;
+    if (!(img instanceof HTMLImageElement) || !item?.picProxy) return;
     if (typeof img.src === 'string' && img.src.includes('/api/bilibiliImage')) return;
     img.src = item.picProxy;
 };

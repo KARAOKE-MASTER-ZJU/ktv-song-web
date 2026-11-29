@@ -22,21 +22,25 @@
                 type="text"
                 class="setting-text-input"
                 @blur="handleBlur"
-                @keyup.enter="$event.target.blur()"
+                @keyup.enter="($event.target as HTMLInputElement).blur()"
             />
         </div>
     </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, nextTick } from 'vue';
 
-const props = defineProps(['title', 'modelValue', 'actionText']);
-const emit = defineEmits(['update:modelValue']);
+const props = defineProps({
+    title: String,
+    modelValue: { type: String, required: true },
+    actionText: String
+});
+const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 
 const isEditing = ref(false);
 const editValue = ref('');
-const inputRef = ref(null);
+const inputRef = ref<HTMLInputElement | null>(null);
 
 const startEdit = () => {
     editValue.value = props.modelValue;

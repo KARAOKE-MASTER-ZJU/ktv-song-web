@@ -1,7 +1,9 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue';
+
 // Lucide icons (ISC): https://github.com/lucide-icons/lucide/tree/main/icons
 // License: public/third-party/Lucide-LICENSE.txt
-const props = defineProps({ name: { type: String, required: true } });
+const props = defineProps({ name: { type: String as PropType<keyof typeof icons>, required: true } });
 const icons = {
     "chevron-down": [
         {
@@ -105,7 +107,7 @@ const icons = {
             }
         }
     ]
-};
+} satisfies Record<string, { tag: keyof SVGElementTagNameMap; attrs: Record<string, string> }[]>;
 </script>
 
 <template>

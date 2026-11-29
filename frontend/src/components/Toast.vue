@@ -6,10 +6,12 @@
     </transition>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue';
+import type { ToastType } from '../types';
 defineProps({
     message: { type: String, default: '' },
-    type: { type: String, default: 'error' }
+    type: { type: String as PropType<ToastType>, default: 'error' }
 });
 </script>
 

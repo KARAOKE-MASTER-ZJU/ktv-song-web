@@ -1,19 +1,26 @@
-<script setup>
-import { computed, ref, watch } from 'vue';
+<script setup lang="ts">
+import { computed, ref, watch, type PropType } from 'vue';
+import type { RemoteSong } from '../../types/remote';
 import ControlPanel from './ControlPanel.vue';
 import ControlRange from './ControlRange.vue';
 import ControlIcon from '../icons/ControlIcon.vue';
 import RefreshIcon from '../icons/RefreshIcon.vue';
 
 const props = defineProps({
-    song: { type: Object, default: null },
-    position: { type: Number, default: null },
-    duration: { type: Number, default: null },
+    song: { type: Object as PropType<RemoteSong | null>, default: null },
+    position: { type: Number as PropType<number | null>, default: null },
+    duration: { type: Number as PropType<number | null>, default: null },
     isPlaying: { type: Boolean, default: true },
     seekable: { type: Boolean, default: true },
     disabled: Boolean
 });
-const emit = defineEmits(['previous', 'toggle-playback', 'next', 'seek', 'recast']);
+const emit = defineEmits<{
+    previous: [];
+    'toggle-playback': [];
+    next: [];
+    seek: [seconds: number];
+    recast: [];
+}>();
 
 const recastVersion = ref(0);
 const recastAnimating = ref(false);
@@ -23,8 +30,8 @@ function recastSong() {
     emit('recast');
 }
 
-function finishRecastAnimation(event) {
-    if (event.target.isConnected) recastAnimating.value = false;
+function finishRecastAnimation(event: AnimationEvent) {
+    if (event.target instanceof Node && event.target.isConnected) recastAnimating.value = false;
 }
 
 const seekPosition = ref(0);
@@ -35,18 +42,18 @@ watch(() => [props.song?.id, props.position], () => {
     seekPosition.value = props.position ?? 0;
 }, { immediate: true });
 
-function onSeekInput(value) {
+function onSeekInput(value: number) {
     dragging.value = true;
     seekPosition.value = value;
 }
 
-function onSeekCommit(value) {
+function onSeekCommit(value: number) {
     dragging.value = false;
     seekPosition.value = value;
     emit('seek', value);
 }
-const canSeek = computed(() => props.seekable && props.duration > 0);
-const formatTime = (seconds) => {
+const canSeek = computed(() => props.seekable && (props.duration ?? 0) > 0);
+const formatTime = (seconds: number | null) => {
     if (seconds === null || !Number.isFinite(seconds) || seconds < 0) return '--:--';
     return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 };
@@ -63,7 +70,7 @@ const formatTime = (seconds) => {
             </button>
         </div>
         <div class="remote-progress">
-            <ControlRange :model-value="seekPosition" :max="duration > 0 ? duration : 100"
+            <ControlRange :model-value="seekPosition" :max="duration !== null && duration > 0 ? duration : 100"
                           :disabled="disabled || !canSeek" label="播放进度" :value-text="formatTime(seekPosition)"
                           @update:model-value="onSeekInput" @change="onSeekCommit" />
             <div class="remote-progress-times">

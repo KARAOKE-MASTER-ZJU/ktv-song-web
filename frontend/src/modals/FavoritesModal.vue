@@ -25,7 +25,7 @@
 
                 <div class="search-section">
                     <input :value="searchQuery"
-                           @input="$emit('update:searchQuery', $event.target.value)"
+                           @input="$emit('update:searchQuery', ($event.target as HTMLInputElement).value)"
                            type="text"
                            placeholder="搜索收藏的歌曲..."
                            class="search-input"
@@ -78,7 +78,7 @@
                                 class="footer-btn">
                             导出 JSON
                         </button>
-                        <button @click="$refs.fileInput.click()"
+                        <button @click="fileInput?.click()"
                                 class="footer-btn">
                             导入 JSON
                         </button>
@@ -90,27 +90,31 @@
     </transition>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import { ref, type PropType } from 'vue';
 import { useBackdropClose } from '../composables/useBackdropClose';
+import type { FavoriteSong } from '../types/song';
 
 defineProps({
     modelValue: Boolean,
-    favorites: Array,
-    filteredFavorites: Array,
+    favorites: { type: Array as PropType<readonly FavoriteSong[]>, required: true },
+    filteredFavorites: { type: Array as PropType<readonly FavoriteSong[]>, required: true },
     searchQuery: String
 });
 
-const emit = defineEmits([
-    'update:modelValue',
-    'update:searchQuery',
-    'add-new',
-    'edit',
-    'remove',
-    'enqueue',
-    'export',
-    'import',
-    'go-to'
-]);
+const emit = defineEmits<{
+    'update:modelValue': [visible: boolean];
+    'update:searchQuery': [query: string];
+    'add-new': [];
+    edit: [favorite: FavoriteSong];
+    remove: [favorite: FavoriteSong];
+    enqueue: [favorite: FavoriteSong];
+    export: [];
+    import: [event: Event];
+    'go-to': [favorite: FavoriteSong];
+}>();
+
+const fileInput = ref<HTMLInputElement | null>(null);
 
 const { onBackdropPointerDown, onBackdropClick } = useBackdropClose(() => emit('update:modelValue', false));
 </script>

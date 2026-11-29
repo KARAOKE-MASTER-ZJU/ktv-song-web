@@ -8,14 +8,14 @@
  * 这里额外记录按下时的位置，只有按下和松开都落在遮罩上才算真正的背景点击。
  * 和 antd / MUI / Element Plus / VueUse 的处理思路一致。
  */
-export function useBackdropClose(close) {
+export function useBackdropClose(close: () => void) {
     let pressedOnBackdrop = false;
 
-    const onBackdropPointerDown = (event) => {
+    const onBackdropPointerDown = (event: PointerEvent) => {
         pressedOnBackdrop = event.target === event.currentTarget;
     };
 
-    const onBackdropClick = (event) => {
+    const onBackdropClick = (event: MouseEvent) => {
         const isBackdropClick = pressedOnBackdrop && event.target === event.currentTarget;
         pressedOnBackdrop = false;
         if (isBackdropClick) {

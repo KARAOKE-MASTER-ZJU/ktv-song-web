@@ -20,11 +20,11 @@
         </div>
 
         <transition
-            @before-enter="el => el.style.height = '0'"
-            @enter="el => el.style.height = el.scrollHeight + 'px'"
-            @after-enter="el => el.style.height = 'auto'"
-            @before-leave="el => el.style.height = el.scrollHeight + 'px'"
-            @leave="el => el.style.height = '0'"
+            @before-enter="el => (el as HTMLElement).style.height = '0'"
+            @enter="el => (el as HTMLElement).style.height = el.scrollHeight + 'px'"
+            @after-enter="el => (el as HTMLElement).style.height = 'auto'"
+            @before-leave="el => (el as HTMLElement).style.height = el.scrollHeight + 'px'"
+            @leave="el => (el as HTMLElement).style.height = '0'"
         >
             <div v-show="isExpanded" class="collapse-content">
                 <div class="collapse-inner">
@@ -35,9 +35,9 @@
     </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
-defineProps(['title', 'tag']);
+defineProps<{ title?: string; tag?: string }>();
 const isExpanded = ref(false);
 </script>
 

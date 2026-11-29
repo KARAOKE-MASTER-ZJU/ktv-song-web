@@ -42,7 +42,7 @@
     </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import ComfirmButton from './components/ComfirmButton.vue';
 import RefreshIcon from '../components/icons/RefreshIcon.vue';
 
@@ -52,7 +52,13 @@ defineProps({
     queueEmpty: Boolean,
     singingEmpty: Boolean
 });
-defineEmits(['refresh', 'add', 'prev', 'next', 'shuffle']);
+defineEmits<{
+    refresh: [];
+    add: [];
+    prev: [];
+    next: [];
+    shuffle: [];
+}>();
 </script>
 
 <style scoped>

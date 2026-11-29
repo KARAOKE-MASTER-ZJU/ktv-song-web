@@ -1,4 +1,3 @@
-// frontend/src/main.js
 import { createApp } from 'vue'
 import App from './AppEntry.vue'
 import router from './router'

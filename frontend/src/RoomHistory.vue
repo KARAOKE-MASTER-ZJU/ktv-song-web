@@ -1,8 +1,8 @@
-<script setup>
+<script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
-import { formatDate, readRoomHistory } from './roomHistory';
+import { formatDate, readRoomHistory, type RoomHistoryEntry } from './roomHistory';
 
-const rooms = ref([]);
+const rooms = ref<RoomHistoryEntry[]>([]);
 const message = ref('');
 function reload() {
     try {

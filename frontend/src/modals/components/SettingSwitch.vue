@@ -18,9 +18,13 @@
     </div>
 </template>
 
-<script setup>
-defineProps(['modelValue', 'title', 'description']);
-defineEmits(['update:modelValue']);
+<script setup lang="ts">
+defineProps({
+    modelValue: { type: Boolean, default: undefined },
+    title: String,
+    description: String
+});
+defineEmits<{ 'update:modelValue': [value: boolean] }>();
 </script>
 
 <style scoped>

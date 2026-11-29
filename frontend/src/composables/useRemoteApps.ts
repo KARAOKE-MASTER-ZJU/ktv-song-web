@@ -1,16 +1,25 @@
-import { ref, watch, onUnmounted } from 'vue';
+import { ref, watch, onUnmounted, type Ref } from 'vue';
+import type { LocationQueryValue } from 'vue-router';
+import type { RemoteAppOption, RemoteAppState } from '../types/remote';
 
-export function useRemoteApps(roomId, enabled, polling) {
-    const apps = ref([]);
+type RoomQuery = LocationQueryValue | LocationQueryValue[] | undefined;
+type RemoteStateResponse = ({ success: true; apps: RemoteAppState[] } | { success: false }) & { msg?: string };
+
+export function useRemoteApps(
+    roomId: Readonly<Ref<RoomQuery>>,
+    enabled: Readonly<Ref<boolean>>,
+    polling: Readonly<Ref<boolean>>,
+) {
+    const apps = ref<RemoteAppOption[]>([]);
     const error = ref('');
-    let request = null;
-    let controller = null;
+    let request: Promise<boolean> | null = null;
+    let controller: AbortController | null = null;
     let pending = false;
     let generation = 0;
     let disposed = false;
-    let pollingTimer = null;
+    let pollingTimer: ReturnType<typeof setInterval> | undefined;
 
-    function refresh() {
+    function refresh(): Promise<boolean> {
         if (disposed || !enabled.value || typeof roomId.value !== 'string') return Promise.resolve(false);
         if (request) {
             pending = true;
@@ -29,7 +38,7 @@ export function useRemoteApps(roomId, enabled, polling) {
                         signal: abort.signal,
                         cache: 'no-store',
                     });
-                    const data = await response.json().catch(() => null);
+                    const data: RemoteStateResponse | null = await response.json().catch(() => null);
                     if (disposed || currentGeneration !== generation) return false;
                     if (!response.ok || !data?.success || !Array.isArray(data.apps)) {
                         throw new Error(data?.msg || '获取投屏 App 列表失败');
@@ -39,8 +48,10 @@ export function useRemoteApps(roomId, enabled, polling) {
                     error.value = '';
                 } catch (err) {
                     if (disposed || currentGeneration !== generation) return false;
-                    error.value = err.name === 'AbortError' ? '获取投屏 App 列表超时' : '获取投屏 App 列表失败，请重试';
-                    if (err.name !== 'AbortError' && err.message && !(err instanceof TypeError)) error.value = err.message;
+                    const cause = err instanceof Error || err instanceof DOMException ? err : undefined;
+                    const timedOut = cause?.name === 'AbortError';
+                    error.value = timedOut ? '获取投屏 App 列表超时' : '获取投屏 App 列表失败，请重试';
+                    if (!timedOut && cause?.message && !(cause instanceof TypeError)) error.value = cause.message;
                 } finally {
                     clearTimeout(timeout);
                     if (controller === abort) controller = null;

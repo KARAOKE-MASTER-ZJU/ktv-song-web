@@ -76,9 +76,10 @@
     </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
+import type { CreateRoomResponse, RoomExistsResponse } from './types';
 import ComfirmButton from './modals/components/ComfirmButton.vue';
 
 const router = useRouter();
@@ -105,7 +106,7 @@ const createRoom = async () => {
     errorMsg.value = '';
     try {
         const res = await fetch(`${createRoomUrl}?roomId=${encodeURIComponent(roomId)}`, { method: 'POST' });
-        const data = await res.json().catch(() => null);
+        const data: CreateRoomResponse | null = await res.json().catch(() => null);
         if (!res.ok || !data) {
             errorMsg.value = data?.msg || '服务暂不可用，请稍后重试或联系部署者检查后端服务';
         } else if (data.success) {
@@ -134,7 +135,7 @@ const joinRoom = async () => {
     errorMsg.value = '';
     try {
         const res = await fetch(`${roomExistsUrl}?roomId=${encodeURIComponent(roomId)}`);
-        const data = await res.json().catch(() => null);
+        const data: RoomExistsResponse | null = await res.json().catch(() => null);
         if (!res.ok || !data) {
             errorMsg.value = data?.msg || '服务暂不可用，请稍后重试或联系部署者检查后端服务';
         } else if (data.exists) {

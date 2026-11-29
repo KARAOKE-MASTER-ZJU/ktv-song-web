@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 
 const props = defineProps({
@@ -9,7 +9,10 @@ const props = defineProps({
     valueText: String,
     disabled: Boolean
 });
-const emit = defineEmits(['update:modelValue', 'change']);
+const emit = defineEmits<{
+    'update:modelValue': [value: number];
+    change: [value: number];
+}>();
 const fill = computed(() => props.max > props.min
     ? Math.min(100, Math.max(0, (props.modelValue - props.min) / (props.max - props.min) * 100))
     : 0);
@@ -20,7 +23,7 @@ const fill = computed(() => props.max > props.min
         class="remote-range" type="range" :min="min" :max="max" :value="modelValue"
         :disabled="disabled" :aria-label="label" :aria-valuetext="valueText"
         :style="{ '--range-fill': `${fill}%` }"
-        @input="emit('update:modelValue', Number($event.target.value))"
-        @change="emit('change', Number($event.target.value))"
+        @input="emit('update:modelValue', Number(($event.target as HTMLInputElement).value))"
+        @change="emit('change', Number(($event.target as HTMLInputElement).value))"
     />
 </template>

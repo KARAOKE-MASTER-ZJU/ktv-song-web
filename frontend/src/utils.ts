@@ -1,12 +1,15 @@
 import { sha256 } from "js-sha256";
+import type { Ref } from 'vue';
+import type { RoomSettings } from './types';
+import type { Song, SongDraft, SongLists } from './types/song';
 
 const BILIBILI_SHORT_HOSTS = new Set(['b23.tv', 'bili22.cn', 'bili23.cn', 'bili33.cn', 'bili2233.cn']);
 
-const isBilibiliWebUrl = (url) =>
+const isBilibiliWebUrl = (url: URL) =>
     (url.protocol === 'http:' || url.protocol === 'https:') &&
     (url.hostname === 'bilibili.com' || url.hostname.endsWith('.bilibili.com') || BILIBILI_SHORT_HOSTS.has(url.hostname));
 
-const isBilibiliWebLink = (link) => {
+const isBilibiliWebLink = (link: string) => {
     try {
         return isBilibiliWebUrl(new URL(/^https?:\/\//i.test(link) ? link : `https://${link}`));
     } catch {
@@ -23,9 +26,9 @@ export const createUUId = () => {
     return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 };
 
-export function initUtils(lastHash){
+export function initUtils(lastHash: Readonly<Ref<string>>) {
 
-    const normalizeBilibiliTitle = (rawTitle) => {
+    const normalizeBilibiliTitle = (rawTitle?: string | null) => {
         let title = (rawTitle || "").trim();
         if (!title) return '';
 
@@ -47,12 +50,12 @@ export function initUtils(lastHash){
 
         const blacklist = /(ニコカラ|on[ /]?vocal|off[ /]?vocal|on\/off vocal|假名|字幕|罗马音|和声伴奏|纯k投屏|自用|完整版MV|KTV字幕|KTV|Karaoke|搬运|カラオケ|nicokara|卡拉OK|歌词|分唱)/gi;
 
-        function cleanTitleNested(inputTitle) {
-            const brackets = { '】': '【', ']': '[', ')': '(', '）': '（', '』': '『', '」': '「' };
+        function cleanTitleNested(inputTitle: string) {
+            const brackets: Partial<Record<string, string>> = { '】': '【', ']': '[', ')': '(', '）': '（', '』': '『', '」': '「' };
             const leftBrackets = Object.values(brackets);
 
             let chars = (inputTitle || '').split('');
-            let stack = [];
+            let stack: { type: string; index: number }[] = [];
             for (let i = 0; i < chars.length; i++) {
                 let char = chars[i];
 
@@ -99,7 +102,7 @@ export function initUtils(lastHash){
         return title.replace(/\s+/g, ' ').trim();
     };
 
-    async function getHash(songLists) {
+    async function getHash(songLists?: Partial<SongLists> | null) {
         // Only support the new SongLists shape: { queued: [], singing: null, sung: [] }
         if (!songLists || typeof songLists !== 'object') return "EMPTY_LIST_HASH";
 
@@ -110,7 +113,7 @@ export function initUtils(lastHash){
         const isEmpty = queued.length === 0 && !singing && sung.length === 0;
         if (isEmpty) return "EMPTY_LIST_HASH";
 
-        const songToStr = (s) => `<${encodeURIComponent(s.id)}&${encodeURIComponent(s.title)}&${encodeURIComponent(s.url)}&${encodeURIComponent(s.addedBy || '')}>`;
+        const songToStr = (s: Song) => `<${encodeURIComponent(s.id)}&${encodeURIComponent(s.title)}&${encodeURIComponent(s.url)}&${encodeURIComponent(s.addedBy || '')}>`;
         const queuedStr = queued.map(songToStr).join(',');
         const singingStr = singing ? songToStr(singing) : 'null';
         const sungStr = sung.map(songToStr).join(',');
@@ -136,11 +139,11 @@ export function initUtils(lastHash){
         return "EMPTY_LIST_HASH";
     }
 
-    const parseBilibiliShortLink = async (link) => {
+    const parseBilibiliShortLink = async (link?: string | null) => {
         if (!link) return;
         if (link.startsWith('bilibili://') || isBilibiliWebLink(link) || link.match(/BV[a-zA-Z0-9]{10}/i)) {
             try {
-                const res = await fetch(`api/parseLink`, {
+                const res: { success: true; link: string } | { success: false } = await fetch(`api/parseLink`, {
                     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
                         link
                     })
@@ -155,7 +158,7 @@ export function initUtils(lastHash){
         return link;
     }
 
-    const handleAutoRecognize = (text, form) => {
+    const handleAutoRecognize = (text: string | null | undefined, form: SongDraft) => {
         let raw = (text || "").trim();
         if (!raw) return;
 
@@ -169,17 +172,18 @@ export function initUtils(lastHash){
         form.title = normalizeBilibiliTitle(titleWithoutLink);
     };
 
-    const executeJump = (url, jumpMode) => {
+    const executeJump = (url: string, jumpMode: RoomSettings['jumpMode']) => {
         // 番剧单集和整季分别使用 ep_id、season_id，不套用普通视频的分 P 参数。
         try {
             const parsedUrl = new URL(url);
-            let bangumiId = null;
-            let bangumiType = null;
+            let bangumiId: string | null = null;
+            let bangumiType: string | null = null;
             if (parsedUrl.protocol === 'bilibili:') {
                 const epMatch = parsedUrl.hostname === 'pgc' && parsedUrl.pathname.match(/^\/season\/ep\/([1-9]\d*)\/?$/);
                 const ssMatch = parsedUrl.hostname === 'bangumi' && parsedUrl.pathname.match(/^\/season\/([1-9]\d*)\/?$/);
-                if (epMatch || ssMatch) {
-                    bangumiId = (epMatch || ssMatch)[1];
+                const bangumiMatch = epMatch || ssMatch;
+                if (bangumiMatch) {
+                    bangumiId = bangumiMatch[1];
                     bangumiType = epMatch ? 'ep' : 'ss';
                 }
             } else if (isBilibiliWebUrl(parsedUrl)) {
@@ -204,16 +208,17 @@ export function initUtils(lastHash){
         }
         // 尝试从已有的 URL 中提取分P参数和 BV 号
         // url 可能是前端生成或后端解析出来的 bilibili://video/BVxxx?page=0 或 bilibili://video/BVxxx?page=1
-        let bvId = null;
-        let pageIdx = null;
+        let bvId: string | null = null;
+        let pageIdx: string | null = null;
 
         const bvMatch = url.match(/BV[a-zA-Z0-9]{10}/i);
         if (bvMatch) {
             bvId = bvMatch[0];
             const urlObj = new URL(url.replace('bilibili://', 'https://')); // 借用 URL 对象解析参数
             pageIdx = urlObj.searchParams.get('page');
-            if (pageIdx === null && urlObj.searchParams.has('p')) {
-                const webPage = parseInt(urlObj.searchParams.get('p'), 10);
+            const webPageParam = pageIdx === null ? urlObj.searchParams.get('p') : null;
+            if (webPageParam !== null) {
+                const webPage = parseInt(webPageParam, 10);
                 if (Number.isFinite(webPage)) pageIdx = String(Math.max(0, webPage - 1));
             }
         }
@@ -248,10 +253,10 @@ export function initUtils(lastHash){
     }
 
     // 获取最长递增子序列的索引下标
-    function getLISIndices(arr) {
+    function getLISIndices(arr: number[]) {
         const p = arr.slice();
         const result = [0];
-        let i, j, u, v, c;
+        let i: number, j: number, u: number, v: number, c: number;
         const len = arr.length;
         for (i = 0; i < len; i++) {
             const arrI = arr[i];

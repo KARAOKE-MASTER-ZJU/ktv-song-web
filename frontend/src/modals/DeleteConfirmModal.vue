@@ -89,15 +89,20 @@
 }
 </style>
 
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue';
+import type { Song } from '../types/song';
 import ComfirmButton from './components/ComfirmButton.vue';
 import { useBackdropClose } from '../composables/useBackdropClose';
 
 defineProps({
-    modelValue: Object
+    modelValue: Object as PropType<Song | null>
 });
 
-const emit = defineEmits(['update:modelValue', 'confirm']);
+const emit = defineEmits<{
+    'update:modelValue': [value: null];
+    confirm: [];
+}>();
 
 const { onBackdropPointerDown, onBackdropClick } = useBackdropClose(() => emit('update:modelValue', null));
 </script>

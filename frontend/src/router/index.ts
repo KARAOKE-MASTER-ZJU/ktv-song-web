@@ -1,5 +1,4 @@
-// src/router/index.js
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import Home from '../Home.vue'
 import AppMain from '../App.vue'
 
@@ -17,7 +16,7 @@ const routes = [
         name: 'Room',
         component: AppMain
     }
-]
+] satisfies RouteRecordRaw[]
 
 const router = createRouter({
     history: createWebHistory(),
