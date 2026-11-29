@@ -4,7 +4,6 @@ import { initUtils, createUUId } from "./utils";
 import { useRoute } from 'vue-router';
 import ShuffleConfirmModal from "./modals/ShuffleConfirmModal.vue";
 import SettingsModal from "./modals/SettingsModal.vue";
-import FavoritesModal from "./modals/FavoritesModal.vue";
 import JumpConfirmModal from "./modals/JumpConfirmModal.vue";
 import DeleteConfirmModal from "./modals/DeleteConfirmModal.vue";
 import EditSongModal from "./modals/EditSongModal.vue";
@@ -22,6 +21,8 @@ import RemoteControlPage from './components/RemoteControlPage.vue';
 import { rememberRoom } from './roomHistory';
 import { useRemoteApps } from './composables/useRemoteApps';
 import { useBilibiliSearch } from './features/bilibili/useBilibiliSearch';
+import FavoritesModal from './features/favorites/FavoritesModal.vue';
+import { useFavorites } from './features/favorites/useFavorites';
 
 import type { CreateRoomResponse, RoomExistsResponse, RoomPage, RoomSettings, ToastType } from './types';
 import type {
@@ -155,11 +156,9 @@ const currentSync = ref(SyncStatus.WS_CONNECTING);
 const queued = ref<QueueItem[]>([]);
 const singing = ref<Song | null>(null);
 const sung = ref<Song[]>([]);
-const favorites = ref<FavoriteSong[]>(JSON.parse(localStorage.getItem('ktv_favorites') || '[]'));
 
 // 临时变量
 const editForm = ref<SongDraft>({ title: '', url: '' });
-const favSearchQuery = ref('');
 const tempNickname = ref<string | null>('');
 // const fileInput = ref(null);
 const form = ref<SongDraft>({ title: '', url: '' })
@@ -182,6 +181,17 @@ const {
     getLISIndices,
     normalizeBilibiliTitle
 } = initUtils(lastHash);
+
+const {
+    favorites,
+    searchQuery: favSearchQuery,
+    filteredFavorites,
+    isFavorited,
+    toggleFavorite,
+    addFromDraft: addFavoriteFromDraft,
+    exportFavorites,
+    importFavorites,
+} = useFavorites(parseBilibiliShortLink);
 
 const {
     keyword: biliSearchKeyword,
@@ -265,16 +275,8 @@ const queueList = computed({
     set: (newList: QueueItem[]) => { queued.value = newList; }
 });
 const historyList = computed(() => sung.value);
-const filteredFavorites = computed(() => {
-    if (!favSearchQuery.value.trim()) {
-        return favorites.value; //
-    }
-    const query = favSearchQuery.value.toLowerCase();
-    return favorites.value.filter(fav => fav.title.toLowerCase().includes(query) || fav.url.toLowerCase().includes(query)); //
-});
 watch(activeTab, (val) => localStorage.setItem('ktv_active_tab', val));
 watch(cfg, (newVal) => localStorage.setItem('ktv_config', JSON.stringify(newVal)), { deep: true });
-watch(favorites, (val) => localStorage.setItem('ktv_favorites', JSON.stringify(val)), { deep: true });
 watch(showAddModal, (visible) => {
     if (!visible) {
         resetBilibiliSearch({ clearLoading: true });
@@ -357,75 +359,12 @@ async function performUpdate() {
     }
 }
 
-// 收藏相关
-const isFavorited = (song: Pick<SongDraft, 'url'>) => {
-    return favorites.value.some(f => f.url === song.url);
-};
-
-const toggleFavorite = (song: SongDraft) => {
-    const index = favorites.value.findIndex(f => f.url === song.url);
-    if (index > -1) {
-        favorites.value.splice(index, 1);
-    } else {
-        favorites.value.push({
-            id: 'fav-' + Math.random().toString(36).slice(2, 11), title: song.title, url: song.url
-        });
-    }
-};
-
 const addFavoriteToQueue = async (fav: FavoriteSong) => {
     await reAdd({
         title: fav.title,
         url: fav.url
     });
 };
-
-const exportFavorites = () => {
-    const dataStr = JSON.stringify(favorites.value, null, 2);
-    const blob = new Blob([dataStr], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `ktv_favorites_${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-};
-
-const handleImportFile = (event: Event) => {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = () => {
-        try {
-            const imported: SongDraft[] = JSON.parse(reader.result as string);
-            if (Array.isArray(imported)) {
-                const currentUrls = new Set(favorites.value.map(f => f.url));
-                const newItems = imported.filter(item => item.title && item.url && !currentUrls.has(item.url)).map(item => ({
-                    id: 'fav-' + Math.random().toString(36).slice(2, 11), title: item.title, url: item.url
-                }));
-
-                if (newItems.length > 0) {
-                    favorites.value = [...favorites.value, ...newItems];
-                    alert(`成功导入 ${newItems.length} 首歌曲`);
-                } else {
-                    alert('没有发现新的歌曲或文件格式不正确');
-                }
-            } else {
-                alert('无效的 JSON 格式：应为数组');
-            }
-        } catch (err) {
-            console.error(err);
-            alert('解析 JSON 失败');
-        }
-        input.value = '';
-    };
-    reader.readAsText(file);
-};
-
 
 //歌曲操作相关
 const commitOp = async (
@@ -484,16 +423,8 @@ const handleAdd = async () => {
         const { title, url } = form.value;
         resetAddSongState();
         try {
-            const id = Date.now();
-            const parsedUrl = await parseBilibiliShortLink(url);
-            if (parsedUrl === undefined) throw new Error('未返回歌曲链接');
-            const newFav: FavoriteSong = { id, title, url: parsedUrl };
-            if (favorites.value.some(f => f.url === newFav.url)) {
-                showToast('已在收藏中', 'success');
-            } else {
-                favorites.value.push(newFav);
-                showToast('收藏成功', 'success');
-            }
+            const added = await addFavoriteFromDraft({ title, url });
+            showToast(added ? '收藏成功' : '已在收藏中', 'success');
         } catch (e) {
             console.error('Add Favorite Error:', e);
             showToast('收藏失败，请重试');
@@ -1477,7 +1408,7 @@ onUnmounted(() => {
         @remove="toggleFavorite"
         @enqueue="addFavoriteToQueue"
         @export="exportFavorites"
-        @import="handleImportFile"
+        @import="importFavorites"
         @go-to="goToLink"
     />
 

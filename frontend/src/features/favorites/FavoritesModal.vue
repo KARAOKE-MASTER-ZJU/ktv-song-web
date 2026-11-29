@@ -92,8 +92,8 @@
 
 <script setup lang="ts">
 import { ref, type PropType } from 'vue';
-import { useBackdropClose } from '../composables/useBackdropClose';
-import type { FavoriteSong } from '../types/song';
+import { useBackdropClose } from '../../composables/useBackdropClose';
+import type { FavoriteSong } from '../../types/song';
 
 defineProps({
     modelValue: Boolean,
