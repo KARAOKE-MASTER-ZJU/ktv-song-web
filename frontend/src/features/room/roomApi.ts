@@ -1,6 +1,6 @@
 import type { EditSongOperation, QueueOperation, Song, SongMutationResponse } from '../../types/song';
 
-type RoomId = string | null | readonly (string | null)[] | undefined;
+export type RoomId = string | null | readonly (string | null)[] | undefined;
 export type SongDirection = 'next' | 'prev';
 export type RoomActionResponse = { success: boolean; code?: string; msg?: string };
 
