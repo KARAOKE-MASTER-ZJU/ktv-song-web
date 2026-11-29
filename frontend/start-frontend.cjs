@@ -37,7 +37,7 @@ const server = app.listen(port, host, () => {
     console.log(`frontend server listening at: http://${host}:${port}`);
     console.log(`frontend website available at: http://localhost:${port}`);
 });
-server.on('upgrade', wsApiProxy);
+server.on('upgrade', wsApiProxy.upgrade);
 const shutdown = (signal) => {
     console.log(`Received ${signal}, shutting down...`);
     server.close(() => {
