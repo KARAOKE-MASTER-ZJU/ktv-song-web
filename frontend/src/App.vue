@@ -21,15 +21,13 @@ import LibraryBigIcon from './components/icons/LibraryBigIcon.vue';
 import RemoteControlPage from './components/RemoteControlPage.vue';
 import { rememberRoom } from './roomHistory';
 import { useRemoteApps } from './composables/useRemoteApps';
+import { useBilibiliSearch } from './features/bilibili/useBilibiliSearch';
 
 import type { CreateRoomResponse, RoomExistsResponse, RoomPage, RoomSettings, ToastType } from './types';
 import type {
     FavoriteSong, QueueDragChange, QueueItem, Song, SongDraft, SongLists,
     SongListResponse, SongMutationResponse, SongPatch
 } from './types/song';
-import type {
-    BilibiliPartSelection, BilibiliSearchResponse, BilibiliSearchVideo, BilibiliVideoPart
-} from './types/bilibili';
 import type { RemoteCommand, RemotePlaybackSnapshot } from './types/remote';
 
 type RoomSocketMessage =
@@ -168,10 +166,6 @@ const form = ref<SongDraft>({ title: '', url: '' })
 const pendingJumpUrl = ref<string | null>(null); // 存储待跳转的 URL
 const jumpSongTitle = ref('');    // 存储待跳转的歌曲标题
 const autoInput = ref('');
-const biliSearchKeyword = ref('');
-const biliSearchLoading = ref(false);
-const biliSearchResults = ref<BilibiliSearchVideo[]>([]);
-const expandedBvid = ref<string | null>(null);
 const isRefreshing = ref(false);
 const updateStatus = ref<(typeof UpdateStatus)[keyof typeof UpdateStatus]>(UpdateStatus.IDLE);
 const allowUpdate = computed(() => !isDragging.value && !isRefreshing.value);
@@ -188,6 +182,25 @@ const {
     getLISIndices,
     normalizeBilibiliTitle
 } = initUtils(lastHash);
+
+const {
+    keyword: biliSearchKeyword,
+    loading: biliSearchLoading,
+    results: biliSearchResults,
+    expandedBvid,
+    reset: resetBilibiliSearch,
+    search: searchBilibiliSongs,
+    selectResult: addBilibiliSearchResult,
+    selectPart: addBilibiliPart,
+    toggleParts: toggleBilibiliParts,
+    preview: previewBilibiliSearchResult,
+} = useBilibiliSearch({
+    enqueue: draft => enqueueSong(draft),
+    normalizeTitle: normalizeBilibiliTitle,
+    instrumentalWarningEnabled: () => cfg.value.bilibiliInstrumentalWarning !== false,
+    openPreview: url => executeJump(url, cfg.value.jumpMode),
+    onResults: () => { showBiliSearchModal.value = true; },
+});
 
 // 辅助函数：显示瞬时状态并恢复
 const showTransientStatus = (status: typeof currentSync.value, delay = 1000) => {
@@ -264,10 +277,7 @@ watch(cfg, (newVal) => localStorage.setItem('ktv_config', JSON.stringify(newVal)
 watch(favorites, (val) => localStorage.setItem('ktv_favorites', JSON.stringify(val)), { deep: true });
 watch(showAddModal, (visible) => {
     if (!visible) {
-        biliSearchLoading.value = false;
-        biliSearchKeyword.value = '';
-        biliSearchResults.value = [];
-        expandedBvid.value = null;
+        resetBilibiliSearch({ clearLoading: true });
         autoInput.value = '';
         form.value = { title: '', url: '' };
         isAddingToFavorites.value = false;
@@ -529,7 +539,7 @@ const applyAddedSong = async (data: SongMutationResponse, attempt: AddSongAttemp
     return true;
 };
 
-const enqueueSong = async ({ title, url, onSuccess }: SongDraft & { onSuccess?: () => Promise<void> }) => {
+const enqueueSong = async ({ title, url }: SongDraft) => {
     const rawUrl = (url || '').trim();
     if (!title || !rawUrl) return false;
     const content = { title, url: rawUrl, addedBy: cfg.value.nickname };
@@ -561,13 +571,6 @@ const enqueueSong = async ({ title, url, onSuccess }: SongDraft & { onSuccess?: 
             return false;
         }
         if (!syncDisposed) showToast('添加成功', 'success');
-        if (typeof onSuccess === 'function') {
-            try {
-                await onSuccess();
-            } catch (e) {
-                console.error('Track Bilibili Selection Error:', e);
-            }
-        }
         return true;
     } catch (e) {
         console.error('Add Song Error:', e);
@@ -581,158 +584,7 @@ const resetAddSongState = () => {
     isAddingToFavorites.value = false;
     autoInput.value = '';
     form.value = { title: '', url: '' };
-    biliSearchKeyword.value = '';
-    biliSearchResults.value = [];
-    expandedBvid.value = null;
-};
-
-const searchBilibiliSongs = async () => {
-    const keyword = biliSearchKeyword.value.trim();
-    expandedBvid.value = null;
-    if (!keyword) {
-        biliSearchResults.value = [];
-        return;
-    }
-
-    biliSearchLoading.value = true;
-    try {
-        const res: BilibiliSearchResponse = await fetch(`api/bilibiliSearch?keyword=${encodeURIComponent(keyword)}`).then(r => r.json());
-        biliSearchResults.value = res.success ? (res.items || []) : [];
-        if (biliSearchResults.value.length) showBiliSearchModal.value = true;
-    } catch (e) {
-        console.error('Bilibili Search Error:', e);
-        biliSearchResults.value = [];
-    } finally {
-        biliSearchLoading.value = false;
-    }
-};
-
-const trackBilibiliSelection = async (item: BilibiliSearchVideo) => {
-    try {
-        await fetch('api/bilibiliSearch/select', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ bvid: item.bvid })
-        });
-    } catch (e) {
-        console.error('Track Bilibili Selection Error:', e);
-    }
-};
-
-const getBilibiliSongUrl = (bvid: string, page: number) => {
-    // Bilibili App deep link uses `page` (0-based) for 分P.
-    if (!page || page <= 1) return `bilibili://video/${bvid}?page=0`;
-    return `bilibili://video/${bvid}?page=${page - 1}`;
-};
-
-const buildBilibiliSongTitle = (item: BilibiliSearchVideo, part: BilibiliVideoPart | null) => {
-    if (!part || !item.parts || item.parts.length <= 1) return item.title;
-    return `${item.title} - P${part.page} ${part.part}`;
-};
-
-const OFF_VOCAL_HINT_PATTERNS = [
-    /\boff[\s_-]*vocal\b/i,
-    /\boffvocal\b/i,
-    /\bno[\s_-]*vocal\b/i,
-    /\bwithout[\s_-]*vocal\b/i,
-    /\binstrumental\b/i,
-    /\binst(?:\.|rumental)?\b/i,
-    /\bkaraoke(?:\s+ver(?:sion)?)?\b/i,
-    /オフボーカル/i,
-    /伴奏/i
-];
-
-const ON_VOCAL_HINT_PATTERNS = [
-    /\bon[\s_-]*vocal\b/i,
-    /\bonvocal\b/i,
-    /\bwith[\s_-]*vocal\b/i,
-    /人声/i,
-    /原唱/i
-];
-
-const hasOffVocalHint = (text: unknown) => {
-    const normalizedText = typeof text === 'string' ? text.trim() : '';
-    if (!normalizedText) return false;
-    return OFF_VOCAL_HINT_PATTERNS.some(pattern => pattern.test(normalizedText));
-};
-
-const hasOnVocalHint = (text: unknown) => {
-    const normalizedText = typeof text === 'string' ? text.trim() : '';
-    if (!normalizedText) return false;
-    return ON_VOCAL_HINT_PATTERNS.some(pattern => pattern.test(normalizedText));
-};
-
-const getVocalHintState = (text: unknown) => {
-    const normalizedText = typeof text === 'string' ? text.trim() : '';
-    if (!normalizedText) return 'unknown';
-    if (hasOnVocalHint(normalizedText)) return 'vocal';
-    if (hasOffVocalHint(normalizedText)) return 'instrumental';
-    return 'unknown';
-};
-
-const shouldWarnBilibiliInstrumental = (item: BilibiliSearchVideo, part: BilibiliVideoPart | null = null) => {
-    if (!item) return false;
-
-    const hasMultipleParts = Array.isArray(item.parts) && item.parts.length > 1;
-    if (hasMultipleParts) {
-        const currentPart = part || item.parts[0];
-        const partHint = currentPart ? getVocalHintState(currentPart.part) : 'unknown';
-        if (partHint === 'vocal') return false;
-        if (partHint === 'instrumental') return true;
-        return false;
-    }
-
-    const titleHint = getVocalHintState(item.title);
-    if (titleHint === 'vocal') return false;
-    if (titleHint === 'instrumental') return true;
-
-    const tagCandidates = [
-        item.title,
-        ...(Array.isArray(item.tags) ? item.tags : []),
-        ...(Array.isArray(item.rawTags) ? item.rawTags : []),
-    ];
-    if (tagCandidates.some(hasOnVocalHint)) return false;
-    if (tagCandidates.some(hasOffVocalHint)) return true;
-    return false;
-};
-
-const confirmBilibiliInstrumentalSelection = (item: BilibiliSearchVideo, part: BilibiliVideoPart | null = null) => {
-    if (cfg.value.bilibiliInstrumentalWarning === false) return true;
-    if (!shouldWarnBilibiliInstrumental(item, part)) return true;
-    const songTitle = buildBilibiliSongTitle(item, part);
-    return window.confirm(`检测到这首可能是仅伴奏 / off vocal 版本：\n\n${songTitle}\n\n可在搜索界面双击标题打开 B 站确认。\n如果这是误报，也可以在设置中关闭这个提示。\n\n是否继续点歌？`);
-};
-
-const addBilibiliSearchResult = async (item: BilibiliSearchVideo) => {
-    const part = item.parts?.[0] || null;
-    if (!confirmBilibiliInstrumentalSelection(item, part)) return;
-    await enqueueSong({
-        title: normalizeBilibiliTitle(buildBilibiliSongTitle(item, part)),
-        url: getBilibiliSongUrl(item.bvid, part?.page || 1),
-        onSuccess: async () => {
-            await trackBilibiliSelection(item);
-        }
-    });
-};
-
-const addBilibiliPart = async ({ item, part }: BilibiliPartSelection) => {
-    if (!confirmBilibiliInstrumentalSelection(item, part)) return;
-    await enqueueSong({
-        title: normalizeBilibiliTitle(buildBilibiliSongTitle(item, part)),
-        url: getBilibiliSongUrl(item.bvid, part.page),
-        onSuccess: async () => {
-            await trackBilibiliSelection(item);
-        }
-    });
-};
-
-const toggleBilibiliParts = (bvid: string) => {
-    expandedBvid.value = expandedBvid.value === bvid ? null : bvid;
-};
-
-const previewBilibiliSearchResult = (item: BilibiliSearchVideo) => {
-    if (!item?.bvid) return;
-    executeJump(getBilibiliSongUrl(item.bvid, 1), cfg.value.jumpMode);
+    resetBilibiliSearch();
 };
 
 // 点击垃圾桶图标，仅记录要删除的对象并显示弹窗
@@ -1583,9 +1435,6 @@ onUnmounted(() => {
         :search-loading="biliSearchLoading"
         @auto-recognize="handleAutoRecognize($event, form)"
         @search="searchBilibiliSongs"
-        @toggle-parts="toggleBilibiliParts"
-        @select-result="addBilibiliSearchResult"
-        @select-part="addBilibiliPart"
         @submit="handleAdd"
     />
 

@@ -86,7 +86,6 @@
 
 <script setup lang="ts">
 import type { PropType } from 'vue';
-import type { BilibiliPartSelection, BilibiliSearchVideo } from '../types/bilibili';
 import type { SongDraft } from '../types/song';
 import ComfirmButton from './components/ComfirmButton.vue';
 import { useBackdropClose } from '../composables/useBackdropClose';
@@ -107,9 +106,6 @@ const emit = defineEmits<{
     'update:autoInput': [value: string];
     'update:form': [form: SongDraft];
     search: [];
-    'toggle-parts': [bvid: string];
-    'select-result': [item: BilibiliSearchVideo];
-    'select-part': [selection: BilibiliPartSelection];
     'auto-recognize': [value: string];
     submit: [];
 }>();
@@ -130,13 +126,6 @@ const onAutoInput = (event: Event) => {
     const value = (event.target as HTMLTextAreaElement).value;
     emit('update:autoInput', value);
     emit('auto-recognize', value);
-};
-
-const onImgError = (event: Event, item: BilibiliSearchVideo) => {
-    const img = event?.target;
-    if (!(img instanceof HTMLImageElement) || !item?.picProxy) return;
-    if (typeof img.src === 'string' && img.src.includes('/api/bilibiliImage')) return;
-    img.src = item.picProxy;
 };
 </script>
 
