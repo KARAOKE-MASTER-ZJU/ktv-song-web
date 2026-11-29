@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
-import { initUtils, createUUId } from "./utils";
 import { useRoute } from 'vue-router';
 import ShuffleConfirmModal from "./modals/ShuffleConfirmModal.vue";
 import SettingsModal from "./modals/SettingsModal.vue";
@@ -23,10 +22,17 @@ import { useRemoteApps } from './composables/useRemoteApps';
 import { useBilibiliSearch } from './features/bilibili/useBilibiliSearch';
 import FavoritesModal from './features/favorites/FavoritesModal.vue';
 import { useFavorites } from './features/favorites/useFavorites';
+import { executeJump, handleAutoRecognize, parseBilibiliShortLink } from './features/bilibili/bilibiliLinks';
+import {
+    requestAddSong, requestEditSong, requestQueueOperation, requestRoomCreation, requestRoomExists,
+    requestShuffle, requestSongList, requestSwitchSong, requestUndoSung,
+    type RoomActionResponse, type SongDirection,
+} from './features/room/roomApi';
+import { EMPTY_LIST_HASH, getLISIndices, getSongListHash } from './features/room/songList';
 
 import type { CreateRoomResponse, RoomExistsResponse, RoomPage, RoomSettings, ToastType } from './types';
 import type {
-    FavoriteSong, QueueDragChange, QueueItem, Song, SongDraft, SongLists,
+    EditSongOperation, FavoriteSong, QueueDragChange, QueueItem, QueueOperation, Song, SongDraft, SongLists,
     SongListResponse, SongMutationResponse, SongPatch
 } from './types/song';
 import type { RemoteCommand, RemotePlaybackSnapshot } from './types/remote';
@@ -36,14 +42,8 @@ type RoomSocketMessage =
     | { type: 'remote:apps' }
     | { type: 'remote:state'; appId: string; playback: RemotePlaybackSnapshot }
     | { type: 'UPDATE'; hash: string };
-type ApiResult = { success: boolean; code?: string; msg?: string };
 type EditableSong = Song | FavoriteSong;
-type QueueOperation = { song: Song & { state?: unknown }; toIndex: number };
-type EditSongOperation = { songId: Song['id']; patch: SongPatch; song?: never; toIndex?: never };
 type AddSongAttempt = { roomId: typeof roomId.value; song: Song };
-type CommitOpArgs =
-    | [opData: QueueOperation, apiUrl?: typeof commitApiUrl]
-    | [opData: EditSongOperation, apiUrl: typeof editSongUrl];
 
 // 扩展详细状态定义
 const SyncStatus = Object.freeze({
@@ -79,9 +79,6 @@ watch(roomId, (newRoomId) => {
     document.title = newRoomId ? `karalive 房间 ${newRoomId}` : 'karalive';
 }, { immediate: true });
 
-// 字符串常量
-const EMPTY_HASH = "EMPTY_LIST_HASH";
-
 // 尝试读取统一存放的配置
 const localData: Partial<RoomSettings> = JSON.parse(localStorage.getItem('ktv_config') || '{}');
 
@@ -95,16 +92,7 @@ const cfg = ref<RoomSettings>({
     bilibiliInstrumentalWarning: localData.bilibiliInstrumentalWarning ?? true
 });
 
-// api接口
-const lastHash = ref(EMPTY_HASH);
-const commitApiUrl = "api/songOperation"
-const editSongUrl = "api/editSong"
-const addSongUrl = "api/addSong"
-const loadSongListUrl = "api/songListInfo"
-const nextSongUrl = "api/nextSong"
-const prevSongUrl = "api/prevSong"
-const undoSungUrl = "api/undoSung"
-const shuffleSongUrl = "api/shuffle"
+const lastHash = ref(EMPTY_LIST_HASH);
 const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
 const wsUrl = `${protocol}//${window.location.host}/api/ws?roomId=${roomId.value}&nickname=${encodeURIComponent(cfg.value.nickname || '')}`;
 
@@ -171,17 +159,6 @@ const allowUpdate = computed(() => !isDragging.value && !isRefreshing.value);
 
 let songStateVersion = 0;
 
-// 工具函数
-const {
-    getHash,
-    parseBilibiliShortLink,
-    handleAutoRecognize,
-    executeJump,
-    backHome,
-    getLISIndices,
-    normalizeBilibiliTitle
-} = initUtils(lastHash);
-
 const {
     favorites,
     searchQuery: favSearchQuery,
@@ -206,7 +183,6 @@ const {
     preview: previewBilibiliSearchResult,
 } = useBilibiliSearch({
     enqueue: draft => enqueueSong(draft),
-    normalizeTitle: normalizeBilibiliTitle,
     instrumentalWarningEnabled: () => cfg.value.bilibiliInstrumentalWarning !== false,
     openPreview: url => executeJump(url, cfg.value.jumpMode),
     onResults: () => { showBiliSearchModal.value = true; },
@@ -262,6 +238,10 @@ const copyRoomLink = async () => {
             copyLinkStatus.value = '';
         }
     }, 1500);
+};
+
+const backHome = () => {
+    window.location.href = './';
 };
 
 const openHelp = () => {
@@ -367,24 +347,11 @@ const addFavoriteToQueue = async (fav: FavoriteSong) => {
 };
 
 //歌曲操作相关
-const commitOp = async (
-    ...[opData, apiUrl = commitApiUrl]: CommitOpArgs
-) => {
-    let cleanSong = null;
-    if (opData.song) {
-        const { id, title, url, state, addedBy } = opData.song;
-        cleanSong = { id, title, url, state, addedBy };
-    }
-
+const commitOp = async (opData: QueueOperation | EditSongOperation) => {
     try {
-        const res: SongMutationResponse = await fetch(`${apiUrl}?roomId=${roomId.value}`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            // editSong 只传 { songId, patch }，其余操作沿用 songOperation 的 { idArrayHash, toIndex, song } 格式
-            body: JSON.stringify(apiUrl === editSongUrl ? opData : {
-                idArrayHash: lastHash.value,
-                toIndex: opData.toIndex, song: cleanSong
-            })
-        }).then(r => r.json());
+        const res = opData.song
+            ? await requestQueueOperation(roomId.value, lastHash.value, opData)
+            : await requestEditSong(roomId.value, opData);
 
         if (res.success) {
             if (updateInFlight || lastHash.value !== res.hash) {
@@ -404,7 +371,7 @@ const commitOp = async (
             return true;
         } else if (res.code === 'REJECT') {
             // 如果被拒绝，说明前端 Hash 过时
-            lastHash.value = EMPTY_HASH; // 重置
+            lastHash.value = EMPTY_LIST_HASH; // 重置
             requestSync();
             if (res.msg) showToast(res.msg);
         } else if (res.msg) {
@@ -457,7 +424,7 @@ const applyAddedSong = async (data: SongMutationResponse, attempt: AddSongAttemp
     const alreadyExists = [...lists.queued, ...lists.sung, lists.singing]
         .some(item => item?.id === song.id);
     if (!alreadyExists) lists.queued.push(song);
-    const hash = await getHash(lists);
+    const hash = await getSongListHash(lists);
     // Hash 计算期间可能收到推送或发生本地操作，只有快照仍有效时才能应用。
     if (hash !== data.hash || updateInFlight || !allowUpdate.value || syncDisposed ||
         roomId.value !== attempt.roomId || songStateVersion !== expectedVersion || snapshot !== JSON.stringify({
@@ -468,6 +435,15 @@ const applyAddedSong = async (data: SongMutationResponse, attempt: AddSongAttemp
     lastHash.value = hash;
     songStateVersion++;
     return true;
+};
+
+const createUUId = () => {
+    // randomUUID依赖安全上下文
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 };
 
 const enqueueSong = async ({ title, url }: SongDraft) => {
@@ -483,11 +459,7 @@ const enqueueSong = async ({ title, url }: SongDraft) => {
     showBiliSearchModal.value = false;
     resetAddSongState();
     try {
-        const response = await fetch(`${addSongUrl}?roomId=${encodeURIComponent(String(attempt.roomId))}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'request-id': attempt.rid },
-            body: JSON.stringify({ song: attempt.song })
-        });
+        const response = await requestAddSong(attempt.roomId, attempt.song, attempt.rid);
         let applied = false;
         let data: SongMutationResponse;
         try {
@@ -591,13 +563,10 @@ const undoSung = async (song: Song) => {
     try {
 
         if (!song?.id) return;
-        const body = { idArrayHash: lastHash.value, songId: song.id };
-        const res: ApiResult = await fetch(`${undoSungUrl}?roomId=${roomId.value}`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
-        }).then(r => r.json());
+        const res = await requestUndoSung(roomId.value, lastHash.value, song.id);
 
         if (res.code === 'REJECT') {
-            lastHash.value = EMPTY_HASH;
+            lastHash.value = EMPTY_LIST_HASH;
         }
         requestSync();
     } catch (e) {
@@ -608,22 +577,17 @@ const undoSung = async (song: Song) => {
 
 let songSwitchPending = false;
 
-const switchSong = async (url: typeof nextSongUrl | typeof prevSongUrl) => {
+const switchSong = async (direction: SongDirection) => {
     if (songSwitchPending || syncDisposed || roomNotFound.value) return false;
     songSwitchPending = true;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10000);
     try {
-        const response = await fetch(`${url}?roomId=${encodeURIComponent(String(roomId.value ?? ''))}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ idArrayHash: lastHash.value }),
-            signal: controller.signal,
-        });
-        const res: ApiResult | null = await response.json().catch(() => null);
+        const response = await requestSwitchSong(roomId.value, direction, lastHash.value, controller.signal);
+        const res: RoomActionResponse | null = await response.json().catch(() => null);
         if (!response.ok || !res) throw new Error('切歌失败');
         if (res.code === 'REJECT') {
-            lastHash.value = EMPTY_HASH;
+            lastHash.value = EMPTY_LIST_HASH;
         } else if (res.success === false && res.msg && !syncDisposed) {
             showToast(res.msg);
         }
@@ -643,14 +607,14 @@ const switchSong = async (url: typeof nextSongUrl | typeof prevSongUrl) => {
     }
 };
 
-const nextSong = () => switchSong(nextSongUrl);
-const prevSong = () => switchSong(prevSongUrl);
+const nextSong = () => switchSong('next');
+const prevSong = () => switchSong('prev');
 
 async function shuffleSongs() {
     showShuffleConfirm.value = false;
     try {
-        const response = await fetch(`${shuffleSongUrl}?roomId=${roomId.value}`, { method: 'POST' });
-        const result: ApiResult = await response.json();
+        const response = await requestShuffle(roomId.value);
+        const result: RoomActionResponse = await response.json();
         if (result.success) {
             requestSync();
         }
@@ -667,8 +631,7 @@ const load = async () => {
     syncAbortController = controller;
     const timeout = setTimeout(() => controller.abort(), 10000);
     try {
-        const url = `${loadSongListUrl}?roomId=${roomId.value}&lastHash=${lastHash.value}`;
-        const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+        const res = await requestSongList(roomId.value, lastHash.value, controller.signal);
         if (syncDisposed) return;
         if (res.status === 404) {
             roomNotFound.value = true;
@@ -705,7 +668,7 @@ const load = async () => {
             // 如果新数据就是空的，直接赋值并更新 Hash，跳过后续复杂的 LIS 计算
             if (lists.queued.length === 0) {
                 queued.value = [];
-                lastHash.value = data.hash || EMPTY_HASH;
+                lastHash.value = data.hash || EMPTY_LIST_HASH;
                 return;
             }
 
@@ -840,7 +803,7 @@ const saveEdit = async (updatedData: SongDraft) => {
             for (const field of ['title', 'url'] as const) {
                 if (updatedData[field] !== editForm.value[field]) patch[field] = updatedData[field];
             }
-            if (Object.keys(patch).length === 0 || await commitOp({ songId: song.id as Song['id'], patch }, editSongUrl)) {
+            if (Object.keys(patch).length === 0 || await commitOp({ songId: song.id as Song['id'], patch })) {
                 editingSong.value = null;
             }
             return;
@@ -1062,7 +1025,7 @@ const createMissingRoom = async () => {
     }
     createRoomLoading.value = true;
     try {
-        const response = await fetch(`/api/createRoom?roomId=${encodeURIComponent(roomId.value)}`, { method: 'POST' });
+        const response = await requestRoomCreation(roomId.value);
         const data: CreateRoomResponse | null = await response.json().catch(() => null);
         if (!response.ok || !data) {
             createRoomError.value = data?.msg || '服务暂不可用，请稍后重试';
@@ -1085,7 +1048,7 @@ const createMissingRoom = async () => {
 onMounted(async () => {
     // 房间存在性校验：不存在则进入“房间不存在”全屏状态
     try {
-        const response = await fetch(`api/roomExists?roomId=${encodeURIComponent(String(roomId.value ?? ''))}`);
+        const response = await requestRoomExists(roomId.value);
         const res: RoomExistsResponse = await response.json();
         if (!response.ok) {
             serviceError.value = res.msg || '服务暂不可用，请稍后重试';

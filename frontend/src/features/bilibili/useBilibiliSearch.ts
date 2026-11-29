@@ -1,10 +1,10 @@
 import { ref } from 'vue';
+import { normalizeBilibiliTitle } from './bilibiliLinks';
 import type { BilibiliPartSelection, BilibiliSearchResponse, BilibiliSearchVideo, BilibiliVideoPart } from '../../types/bilibili';
 import type { SongDraft } from '../../types/song';
 
 interface BilibiliSearchOptions {
     enqueue: (draft: SongDraft) => Promise<boolean>;
-    normalizeTitle: (title: string) => string;
     instrumentalWarningEnabled: () => boolean;
     openPreview: (url: string) => void;
     onResults?: () => void;
@@ -100,7 +100,7 @@ const trackBilibiliSelection = async (item: BilibiliSearchVideo) => {
 };
 
 export function useBilibiliSearch({
-    enqueue, normalizeTitle, instrumentalWarningEnabled, openPreview, onResults
+    enqueue, instrumentalWarningEnabled, openPreview, onResults
 }: BilibiliSearchOptions) {
     const keyword = ref('');
     const loading = ref(false);
@@ -145,7 +145,7 @@ export function useBilibiliSearch({
     async function selectSong(item: BilibiliSearchVideo, part: BilibiliVideoPart | null, page: number) {
         if (!confirmSelection(item, part)) return;
         const added = await enqueue({
-            title: normalizeTitle(buildBilibiliSongTitle(item, part)),
+            title: normalizeBilibiliTitle(buildBilibiliSongTitle(item, part)),
             url: getBilibiliSongUrl(item.bvid, page),
         });
         if (added) await trackBilibiliSelection(item);

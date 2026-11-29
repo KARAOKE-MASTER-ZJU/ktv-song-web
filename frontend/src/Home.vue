@@ -79,6 +79,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { requestRoomCreation, requestRoomExists } from './features/room/roomApi';
 import type { CreateRoomResponse, RoomExistsResponse } from './types';
 import ComfirmButton from './modals/components/ComfirmButton.vue';
 
@@ -87,9 +88,6 @@ const roomInput = ref('');
 const errorMsg = ref('');
 const createLoading = ref(false);
 const joinLoading = ref(false);
-
-const createRoomUrl = "api/createRoom";
-const roomExistsUrl = "api/roomExists";
 
 const clearError = () => {
     errorMsg.value = '';
@@ -105,7 +103,7 @@ const createRoom = async () => {
     createLoading.value = true;
     errorMsg.value = '';
     try {
-        const res = await fetch(`${createRoomUrl}?roomId=${encodeURIComponent(roomId)}`, { method: 'POST' });
+        const res = await requestRoomCreation(roomId);
         const data: CreateRoomResponse | null = await res.json().catch(() => null);
         if (!res.ok || !data) {
             errorMsg.value = data?.msg || '服务暂不可用，请稍后重试或联系部署者检查后端服务';
@@ -134,7 +132,7 @@ const joinRoom = async () => {
     joinLoading.value = true;
     errorMsg.value = '';
     try {
-        const res = await fetch(`${roomExistsUrl}?roomId=${encodeURIComponent(roomId)}`);
+        const res = await requestRoomExists(roomId);
         const data: RoomExistsResponse | null = await res.json().catch(() => null);
         if (!res.ok || !data) {
             errorMsg.value = data?.msg || '服务暂不可用，请稍后重试或联系部署者检查后端服务';
