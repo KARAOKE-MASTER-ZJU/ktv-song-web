@@ -17,7 +17,7 @@ import ComfirmButton from "@/modals/components/ComfirmButton.vue";
 import Toast from "@/components/Toast.vue";
 import LibraryBigIcon from '@/components/icons/LibraryBigIcon.vue';
 import RemoteControlPage from '@/components/RemoteControlPage.vue';
-import { rememberRoom } from '@/roomHistory';
+import { rememberRoom } from '@/features/room/roomHistory';
 import { useRemoteApps } from '@/composables/useRemoteApps';
 import { useBilibiliSearch } from '@/features/bilibili/useBilibiliSearch';
 import FavoritesModal from '@/features/favorites/FavoritesModal.vue';

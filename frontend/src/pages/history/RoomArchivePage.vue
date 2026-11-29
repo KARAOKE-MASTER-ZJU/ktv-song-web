@@ -3,7 +3,7 @@ import { computed, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import type { RoomExistsResponse } from '@/types';
 import ComfirmButton from '@/modals/components/ComfirmButton.vue';
-import { fetchArchive, formatDate, isUuid, type RoomArchive } from '@/roomHistory';
+import { fetchArchive, formatDate, isUuid, type RoomArchive } from '@/features/room/roomHistory';
 
 const route = useRoute();
 const router = useRouter();
