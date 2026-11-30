@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed, watch } from "vue";
-import { useRoute } from "vue-router";
+import { ref, computed, watch } from "vue";
 import ShuffleConfirmModal from "@/modals/ShuffleConfirmModal.vue";
 import SettingsModal from "@/modals/SettingsModal.vue";
 import JumpConfirmModal from "@/modals/JumpConfirmModal.vue";
@@ -14,7 +13,6 @@ import BottomNav from "@/modals/BottomNav.vue";
 import Toast from "@/components/Toast.vue";
 import LibraryBigIcon from "@/components/icons/LibraryBigIcon.vue";
 import RemoteControlPage from "@/components/RemoteControlPage.vue";
-import { rememberRoom } from "@/features/room/roomHistory";
 import { useRoomRemote } from "@/features/remote/useRoomRemote";
 import { useBilibiliSearch } from "@/features/bilibili/useBilibiliSearch";
 import FavoritesModal from "@/features/favorites/FavoritesModal.vue";
@@ -26,16 +24,11 @@ import {
 import PlaylistControlSection from "@/features/room/PlaylistControlSection.vue";
 import RoomHeader from "@/features/room/RoomHeader.vue";
 import RoomUnavailableModal from "@/features/room/RoomUnavailableModal.vue";
-import {
-  requestRoomCreation,
-  requestRoomExists,
-} from "@/features/room/roomApi";
 import { useRoomPlaylist } from "@/features/room/useRoomPlaylist";
 import { useRoomConnection } from "@/features/room/useRoomConnection";
+import { useRoomSession } from "@/features/room/useRoomSession";
 
 import type {
-  CreateRoomResponse,
-  RoomExistsResponse,
   RoomPage,
   RoomSettings,
   RoomSyncStatus,
@@ -52,26 +45,17 @@ import type {
 
 type EditableSong = Song | FavoriteSong;
 
-const route = useRoute();
-const roomIdFromUrl = route.query.roomId;
-const roomId = ref(roomIdFromUrl);
-const roomUuid = ref("");
-
-watch(
-  () => route.query.roomId,
-  (newRoomId) => {
-    roomId.value = newRoomId;
-  },
-  { immediate: true },
-);
-
-watch(
+const session = useRoomSession((message) => showToast(message));
+const {
   roomId,
-  (newRoomId) => {
-    document.title = newRoomId ? `karalive 房间 ${newRoomId}` : "karalive";
-  },
-  { immediate: true },
-);
+  roomUuid,
+  roomNotFound,
+  createRoomLoading,
+  createRoomError,
+  serviceError,
+  backHome,
+  createMissingRoom,
+} = session;
 
 // 尝试读取统一存放的配置
 const localData: Partial<RoomSettings> = JSON.parse(
@@ -106,10 +90,6 @@ const showNicknameModal = ref(false);
 const showShuffleConfirm = ref(false);
 const showSettings = ref(false);
 const showBiliSearchModal = ref(false);
-const roomNotFound = ref(false);
-const createRoomLoading = ref(false);
-const createRoomError = ref("");
-const serviceError = ref("");
 const {
   apps: remoteApps,
   error: remoteAppsError,
@@ -194,10 +174,6 @@ const showToast = (msg: string, type: ToastType = "error") => {
   }, 2500);
 };
 
-const backHome = () => {
-  window.location.href = "./";
-};
-
 watch(
   cfg,
   (newVal) => localStorage.setItem("ktv_config", JSON.stringify(newVal)),
@@ -228,22 +204,9 @@ const playlist = useRoomPlaylist({
     if (status === "FETCHING") currentSync.value = status;
     else showTransientStatus(status);
   },
-  onRoomNotFound: () => {
-    roomNotFound.value = true;
-    stopSyncDrivers();
-  },
-  onServiceError: (message) => {
-    serviceError.value = message;
-  },
-  onRoomUuid: (uuid) => {
-    if (roomUuid.value === uuid) return;
-    roomUuid.value = uuid;
-    try {
-      rememberRoom({ uuid, roomId: roomId.value as string });
-    } catch {
-      showToast("无法保存历史房间，请检查浏览器本地存储权限");
-    }
-  },
+  onRoomNotFound: () => markRoomNotFound(),
+  onServiceError: session.setServiceError,
+  onRoomUuid: session.recordRoom,
   showToast,
 });
 const {
@@ -430,84 +393,13 @@ const connection = useRoomConnection({
   },
 });
 
-const stopSyncDrivers = () => {
-  playlist.clearPendingSync();
-  connection.stop();
-};
-
-// 监听模式变化，切换驱动源
-watch(
-  () => cfg.value.wsMode,
-  () => {
-    if (roomNotFound.value) return;
-    stopSyncDrivers();
-    connection.start();
+const markRoomNotFound = session.bindSync({
+  playlist,
+  connection,
+  isWebSocketMode: () => cfg.value.wsMode,
+  onEntry: () => {
+    if (!cfg.value.nickname) showNicknameModal.value = true;
   },
-);
-
-const createMissingRoom = async () => {
-  if (createRoomLoading.value) return;
-  createRoomError.value = "";
-  if (typeof roomId.value !== "string" || !roomId.value.trim()) {
-    createRoomError.value = "房间号无效，请返回首页输入房间号";
-    return;
-  }
-  createRoomLoading.value = true;
-  try {
-    const response = await requestRoomCreation(roomId.value);
-    const data: CreateRoomResponse | null = await response
-      .json()
-      .catch(() => null);
-    if (!response.ok || !data) {
-      createRoomError.value = data?.msg || "服务暂不可用，请稍后重试";
-    } else if (data.success) {
-      // 重新执行房间初始化，启动歌单同步、连接和昵称设置。
-      window.location.reload();
-    } else if (data.msg === "房间已存在") {
-      createRoomError.value =
-        "该房间号已被占用，请返回首页更换房间号或加入已有房间";
-    } else {
-      createRoomError.value = data.msg || "创建房间失败，请重试";
-    }
-  } catch (e) {
-    console.error("Create Room Error:", e);
-    createRoomError.value = "无法连接服务器，请检查网络后重试";
-  } finally {
-    createRoomLoading.value = false;
-  }
-};
-
-onMounted(async () => {
-  // 房间存在性校验：不存在则进入“房间不存在”全屏状态
-  try {
-    const response = await requestRoomExists(roomId.value);
-    const res: RoomExistsResponse = await response.json();
-    if (!response.ok) {
-      serviceError.value = res.msg || "服务暂不可用，请稍后重试";
-    } else if (res.exists === false) {
-      roomNotFound.value = true;
-      return;
-    }
-  } catch (e) {
-    // 网络异常时按房间存在处理，避免误报
-    console.error("Room Exists Check Error:", e);
-  }
-
-  if (playlist.isDisposed()) return;
-  connection.listenForRecovery();
-
-  if (!cfg.value.nickname) showNicknameModal.value = true;
-
-  // 首次进入：触发状态机拉取数据
-  requestSync();
-
-  connection.start();
-});
-
-onUnmounted(() => {
-  playlist.dispose();
-  connection.stopListeningForRecovery();
-  stopSyncDrivers();
 });
 </script>
 
