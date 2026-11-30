@@ -10,9 +10,6 @@ import AddSongModal from "@/modals/AddSongModal.vue";
 import BilibiliSearchModal from "@/modals/BilibiliSearchModal.vue";
 import NicknameModal from "@/modals/NicknameModal.vue";
 import BottomNav from "@/modals/BottomNav.vue";
-import FloatingSongActions from "@/modals/FloatingSongActions.vue";
-import QueueList from "@/modals/QueueList.vue";
-import HistoryList from "@/modals/HistoryList.vue";
 import Toast from "@/components/Toast.vue";
 import LibraryBigIcon from '@/components/icons/LibraryBigIcon.vue';
 import RemoteControlPage from '@/components/RemoteControlPage.vue';
@@ -22,7 +19,7 @@ import { useBilibiliSearch } from '@/features/bilibili/useBilibiliSearch';
 import FavoritesModal from '@/features/favorites/FavoritesModal.vue';
 import { useFavorites } from '@/features/favorites/useFavorites';
 import { executeJump, handleAutoRecognize, parseBilibiliShortLink } from '@/features/bilibili/bilibiliLinks';
-import NowPlayingCard from '@/features/room/NowPlayingCard.vue';
+import PlaylistControlSection from '@/features/room/PlaylistControlSection.vue';
 import RoomHeader from '@/features/room/RoomHeader.vue';
 import RoomUnavailableModal from '@/features/room/RoomUnavailableModal.vue';
 import { requestRoomCreation, requestRoomExists } from '@/features/room/roomApi';
@@ -62,7 +59,6 @@ const cfg = ref<RoomSettings>({
 });
 
 // 控制页面元素的变量
-const activeTab = ref(localStorage.getItem('ktv_active_tab') || 'queue');
 const activePage = ref<RoomPage>('control');
 const isDragging = ref(false);
 const deletingSong = ref<QueueItem | null>(null);
@@ -174,7 +170,6 @@ const backHome = () => {
     window.location.href = './';
 };
 
-watch(activeTab, (val) => localStorage.setItem('ktv_active_tab', val));
 watch(cfg, (newVal) => localStorage.setItem('ktv_config', JSON.stringify(newVal)), { deep: true });
 watch(showAddModal, (visible) => {
     if (!visible) {
@@ -521,8 +516,8 @@ onUnmounted(() => {
         @back="backHome"
     />
 
-    <section v-show="activePage === 'control'" aria-label="歌单控制">
     <RoomHeader
+        v-show="activePage === 'control'"
         v-model:host-mode="cfg.hostMode"
         :room-id="roomId"
         :room-uuid="roomUuid"
@@ -532,50 +527,28 @@ onUnmounted(() => {
         @open-settings="showSettings = true"
     />
 
-    <NowPlayingCard :song="singing" @open="goToLink" @edit="startEdit" />
-
-    <div class="tab-container">
-        <div class="tab-slider"
-             :style="{ transform: activeTab === 'history' ? 'translateX(100%)' : 'translateX(0)' }">
-        </div>
-        <button @click="activeTab = 'queue'"
-                :class="['tab-btn', activeTab === 'queue' ? 'active' : 'inactive']">
-            待唱 ({{ queueList.length }})
-        </button>
-        <button @click="activeTab = 'history'"
-                :class="['tab-btn', activeTab === 'history' ? 'active' : 'inactive']">
-            已唱 ({{ historyList.length }})
-        </button>
-    </div>
-
-    <!-- 待唱列表 -->
-    <QueueList
-        :active="activeTab === 'queue'"
-        v-model:queueList="queueList"
+    <PlaylistControlSection
+        :active="activePage === 'control'"
+        :is-refreshing="isRefreshing"
+        v-model:queue-list="queueList"
+        v-model:dragging="isDragging"
+        :singing="singing"
+        :history-list="historyList"
         :is-favorited="isFavorited"
-        :dragging="isDragging"
-        @drag-start="isDragging = true"
-        @end="isDragging = false"
         @drag-change="onDragChange"
         @go-to="goToLink"
         @toggle-favorite="toggleFavorite"
         @move-top="moveToTop"
         @edit="startEdit"
         @remove="remove"
-    />
-
-    <!-- 已唱列表 -->
-    <HistoryList
-        :active="activeTab === 'history'"
-        :history-list="historyList"
-        :is-favorited="isFavorited"
-        @go-to="goToLink"
-        @toggle-favorite="toggleFavorite"
         @undo="undoSung"
         @re-add="reAdd"
+        @refresh="handleRefresh"
+        @add="showAddModal = true"
+        @prev="prevSong"
+        @next="nextSong"
+        @shuffle="showShuffleConfirm = true"
     />
-
-    </section>
 
     <RemoteControlPage v-show="activePage === 'remote'" v-model:app-id="remoteAppId" :song="singing"
                        :apps="remoteApps" :room-id="(roomId || '') as string" :playback="remotePlayback"
@@ -665,19 +638,6 @@ onUnmounted(() => {
     <!-- 全局操作提示 -->
     <Toast :message="toastMsg" :type="toastType" />
 
-    <FloatingSongActions
-        v-if="activePage === 'control'"
-        :is-refreshing="isRefreshing"
-        :history-empty="historyList.length === 0"
-        :queue-empty="queueList.length === 0"
-        :singing-empty="!singing"
-        @refresh="handleRefresh"
-        @add="showAddModal = true"
-        @prev="prevSong"
-        @next="nextSong"
-        @shuffle="showShuffleConfirm = true"
-    />
-
     <BottomNav v-model="activePage" />
 
     <div class="bottom-controls-spacer" :class="{ 'bottom-controls-spacer-compact': activePage !== 'control' }" aria-hidden="true"></div>
@@ -733,26 +693,5 @@ onUnmounted(() => {
 
 .page-placeholder p {
     @apply text-sm text-slate-400;
-}
-
-/* 6. Tab 切换组件 */
-.tab-container {
-    @apply mb-6 flex p-1 rounded-2xl relative border;
-    border-color: var(--brand-color-light);
-    background-color: var(--bg-light);
-}
-
-.tab-slider {
-    @apply absolute top-1 left-1 bottom-1 w-[calc(50%-4px)] bg-white rounded-xl shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.4,1.2,0.3,1)];
-}
-
-.tab-btn {
-    @apply relative z-10 flex-1 py-2.5 text-sm font-bold rounded-xl transition-all duration-200;
-}
-.tab-btn.active {
-    color: var(--brand-color);
-}
-.tab-btn.inactive {
-    @apply text-slate-400 hover:text-slate-600;
 }
 </style>
