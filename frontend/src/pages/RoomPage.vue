@@ -4,7 +4,7 @@ import ShuffleConfirmModal from "@/modals/ShuffleConfirmModal.vue";
 import SettingsModal from "@/modals/SettingsModal.vue";
 import JumpConfirmModal from "@/modals/JumpConfirmModal.vue";
 import DeleteConfirmModal from "@/modals/DeleteConfirmModal.vue";
-import EditSongModal from "@/modals/EditSongModal.vue";
+import EditSongModal from "@/features/room/EditSongModal.vue";
 import AddSongModal from "@/features/song-picker/AddSongModal.vue";
 import { useManualSongEntry } from "@/features/song-picker/useManualSongEntry";
 import BilibiliSearchModal from "@/modals/BilibiliSearchModal.vue";
@@ -28,18 +28,10 @@ import { useRoomPlaylist } from "@/features/room/useRoomPlaylist";
 import { useRoomConnection } from "@/features/room/useRoomConnection";
 import { useRoomSession } from "@/features/room/useRoomSession";
 import { useRoomSettings } from "@/features/room/useRoomSettings";
+import { useRoomSongEdit } from "@/features/room/useRoomSongEdit";
 
 import type { RoomPage, RoomSyncStatus, ToastType } from "@/types";
-import type {
-  FavoriteSong,
-  QueueDragChange,
-  QueueItem,
-  Song,
-  SongDraft,
-  SongPatch,
-} from "@/types/song";
-
-type EditableSong = Song | FavoriteSong;
+import type { QueueDragChange, QueueItem, SongDraft } from "@/types/song";
 
 const session = useRoomSession((message) => showToast(message));
 const {
@@ -59,9 +51,6 @@ const settings = useRoomSettings();
 const activePage = ref<RoomPage>("control");
 const isDragging = ref(false);
 const deletingSong = ref<QueueItem | null>(null);
-const editingSong = ref<EditableSong | null>(null);
-const isEditingCurrentSong = ref(false);
-const savingEdit = ref(false);
 const showFavoritesModal = ref(false);
 const showNicknameModal = ref(false);
 const showShuffleConfirm = ref(false);
@@ -84,7 +73,6 @@ const {
 const currentSync = ref<RoomSyncStatus>("WS_CONNECTING");
 
 // 临时变量
-const editForm = ref<SongDraft>({ title: "", url: "" });
 const tempNickname = ref<string | null>("");
 // const fileInput = ref(null);
 const pendingJumpUrl = ref<string | null>(null); // 存储待跳转的 URL
@@ -191,6 +179,7 @@ const {
   nextSong,
   prevSong,
 } = playlist;
+const { editingSong, startEdit, saveEdit } = useRoomSongEdit(playlist);
 
 // 监听正在播放歌曲的变化
 watch(
@@ -270,14 +259,6 @@ const onDragChange = async (evt: QueueDragChange) => {
   }
 };
 
-// 点击编辑按钮触发
-const startEdit = (song: EditableSong) => {
-  if (!song || savingEdit.value) return;
-  editingSong.value = song;
-  isEditingCurrentSong.value = song === singing.value;
-  editForm.value = { title: song.title, url: song.url };
-};
-
 const handleRefresh = async () => {
   if (isRefreshing.value) return; // 防止连续点击
 
@@ -290,51 +271,6 @@ const handleRefresh = async () => {
   setTimeout(() => {
     isRefreshing.value = false;
   }, 600);
-};
-
-// 保存逻辑
-const saveEdit = async (updatedData: SongDraft) => {
-  if (
-    savingEdit.value ||
-    !updatedData ||
-    !updatedData.title ||
-    !updatedData.url
-  )
-    return;
-
-  const song = editingSong.value;
-  if (!song) return;
-  savingEdit.value = true;
-
-  try {
-    if (isEditingCurrentSong.value) {
-      // 当前歌曲改用 /api/editSong，仅传实际修改的字段，避免并发改标题和链接互相覆盖
-      const patch: SongPatch = {};
-      for (const field of ["title", "url"] as const) {
-        if (updatedData[field] !== editForm.value[field])
-          patch[field] = updatedData[field];
-      }
-      if (
-        Object.keys(patch).length === 0 ||
-        (await playlist.editCurrentSong(song.id as Song["id"], patch))
-      ) {
-        editingSong.value = null;
-      }
-      return;
-    }
-
-    const pending = playlist.editQueuedSong(song, updatedData);
-    if (pending) {
-      await pending;
-    } else {
-      // 收藏和已唱歌曲沿用本地编辑。
-      song.title = updatedData.title;
-      song.url = updatedData.url;
-    }
-    editingSong.value = null;
-  } finally {
-    savingEdit.value = false;
-  }
 };
 
 const saveNickname = () => {
