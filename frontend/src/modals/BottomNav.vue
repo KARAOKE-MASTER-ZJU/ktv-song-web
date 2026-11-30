@@ -3,7 +3,7 @@
     <!-- 暂时下线「歌曲库」，发布只带控制器/遥控的版本；恢复时取消注释并把下面的导入一并恢复
         <button type="button" class="nav-btn" :class="{ active: modelValue === 'library' }"
                 :aria-current="modelValue === 'library' ? 'page' : undefined" @click="$emit('update:modelValue', 'library')">
-            <LibraryBigIcon width="22" height="22" aria-hidden="true" />
+            <LibraryBig :size="22" aria-hidden="true" />
             <span>歌曲库</span>
         </button>
         -->
@@ -14,24 +14,7 @@
       :aria-current="modelValue === 'control' ? 'page' : undefined"
       @click="$emit('update:modelValue', 'control')"
     >
-      <!-- Lucide list-music (ISC); license: public/third-party/Lucide-LICENSE.txt -->
-      <svg
-        width="22"
-        height="22"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M16 5H3"></path>
-        <path d="M11 12H3"></path>
-        <path d="M11 19H3"></path>
-        <path d="M21 16V5"></path>
-        <circle cx="18" cy="16" r="3"></circle>
-      </svg>
+      <ListMusic :size="22" aria-hidden="true" />
       <span>歌单控制</span>
     </button>
     <button
@@ -41,7 +24,12 @@
       :aria-current="modelValue === 'remote' ? 'page' : undefined"
       @click="$emit('update:modelValue', 'remote')"
     >
-      <RemoteControlIcon width="22" height="22" aria-hidden="true" />
+      <RemoteControl
+        :size="22"
+        theme="outline"
+        fill="currentColor"
+        aria-hidden="true"
+      />
       <span>投屏遥控</span>
     </button>
   </nav>
@@ -50,9 +38,10 @@
 <script setup lang="ts">
 import type { PropType } from "vue";
 import type { RoomPage } from "@/types";
-import RemoteControlIcon from "@/components/icons/RemoteControlIcon.vue";
+import { RemoteControl } from "@icon-park/vue-next";
+import { ListMusic } from "@lucide/vue";
 // 暂时下线「歌曲库」选项；恢复时取消下面这行 import 与模板里对应按钮的注释
-// import LibraryBigIcon from '@/components/icons/LibraryBigIcon.vue';
+// import { LibraryBig } from "@lucide/vue";
 
 defineProps({
   modelValue: { type: String as PropType<RoomPage>, default: "control" },

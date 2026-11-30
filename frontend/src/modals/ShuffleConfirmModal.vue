@@ -9,18 +9,7 @@
       <div class="modal-container">
         <div class="text-center space-y-6">
           <div class="modal-icon-wrapper">
-            <svg
-              width="32"
-              height="32"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-            >
-              <polyline points="16 3 21 3 21 8"></polyline>
-              <line x1="4" y1="20" x2="21" y2="3"></line>
-            </svg>
+            <Shuffle :size="32" aria-hidden="true" />
           </div>
 
           <div class="space-y-2">
@@ -47,6 +36,7 @@
 </template>
 
 <script setup lang="ts">
+import { Shuffle } from "@lucide/vue";
 import ComfirmButton from "@/modals/components/ComfirmButton.vue";
 import { useBackdropClose } from "@/composables/useBackdropClose";
 

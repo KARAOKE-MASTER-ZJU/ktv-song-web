@@ -7,7 +7,11 @@
       aria-label="刷新"
       title="刷新"
     >
-      <RefreshIcon :class="{ 'animate-spin-once': isRefreshing }" />
+      <RefreshCcw
+        :class="{ 'animate-spin-once': isRefreshing }"
+        :stroke-width="2.5"
+        aria-hidden="true"
+      />
     </button>
 
     <button
@@ -18,19 +22,7 @@
       aria-label="上一首"
       title="上一首"
     >
-      <svg
-        class="scale-x-[-1]"
-        width="22"
-        height="22"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2.5"
-        stroke-linecap="round"
-      >
-        <polygon points="5 4 15 12 5 20 5 4"></polygon>
-        <line x1="19" y1="5" x2="19" y2="19"></line>
-      </svg>
+      <SkipBack :size="22" :stroke-width="2.5" aria-hidden="true" />
     </button>
 
     <div class="add-button-slot">
@@ -41,19 +33,7 @@
         aria-label="添加歌曲"
         title="添加歌曲"
       >
-        <svg
-          class="w-8 h-8"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="3"
-            d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-          ></path>
-        </svg>
+        <Plus :size="32" :stroke-width="3" aria-hidden="true" />
       </ComfirmButton>
     </div>
 
@@ -65,18 +45,7 @@
       aria-label="下一首"
       title="下一首"
     >
-      <svg
-        width="22"
-        height="22"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2.5"
-        stroke-linecap="round"
-      >
-        <polygon points="5 4 15 12 5 20 5 4"></polygon>
-        <line x1="19" y1="5" x2="19" y2="19"></line>
-      </svg>
+      <SkipForward :size="22" :stroke-width="2.5" aria-hidden="true" />
     </button>
 
     <button
@@ -86,28 +55,14 @@
       aria-label="随机排序"
       title="随机排序"
     >
-      <svg
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2.5"
-        stroke-linecap="round"
-      >
-        <polyline points="16 3 21 3 21 8"></polyline>
-        <line x1="4" y1="20" x2="21" y2="3"></line>
-        <polyline points="21 16 21 21 16 21"></polyline>
-        <line x1="15" y1="15" x2="21" y2="21"></line>
-        <line x1="4" y1="4" x2="9" y2="9"></line>
-      </svg>
+      <Dices :size="24" :stroke-width="2.5" aria-hidden="true" />
     </button>
   </div>
 </template>
 
 <script setup lang="ts">
 import ComfirmButton from "@/modals/components/ComfirmButton.vue";
-import RefreshIcon from "@/components/icons/RefreshIcon.vue";
+import { Dices, Plus, RefreshCcw, SkipBack, SkipForward } from "@lucide/vue";
 
 defineProps({
   isRefreshing: Boolean,

@@ -9,19 +9,7 @@
       <div class="modal-container">
         <div class="modal-content">
           <div class="icon-wrapper">
-            <svg
-              width="32"
-              height="32"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-            >
-              <path
-                d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
-              ></path>
-            </svg>
+            <Trash :size="32" aria-hidden="true" />
           </div>
 
           <h3 class="modal-title">确认删除？</h3>
@@ -101,6 +89,7 @@
 </style>
 
 <script setup lang="ts">
+import { Trash } from "@lucide/vue";
 import type { PropType } from "vue";
 import type { Song } from "@/types/song";
 import ComfirmButton from "@/modals/components/ComfirmButton.vue";

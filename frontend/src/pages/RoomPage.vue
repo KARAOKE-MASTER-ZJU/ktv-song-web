@@ -11,7 +11,7 @@ import BilibiliSearchModal from "@/modals/BilibiliSearchModal.vue";
 import NicknameModal from "@/modals/NicknameModal.vue";
 import BottomNav from "@/modals/BottomNav.vue";
 import Toast from "@/components/Toast.vue";
-import LibraryBigIcon from "@/components/icons/LibraryBigIcon.vue";
+import { LibraryBig } from "@lucide/vue";
 import RemoteControlPage from "@/components/RemoteControlPage.vue";
 import { useRoomRemote } from "@/features/remote/useRoomRemote";
 import { useBilibiliSearch } from "@/features/bilibili/useBilibiliSearch";
@@ -343,7 +343,7 @@ const markRoomNotFound = session.bindSync({
       aria-label="歌曲库"
     >
       <div class="placeholder-icon" aria-hidden="true">
-        <LibraryBigIcon width="36" height="36" />
+        <LibraryBig :size="36" aria-hidden="true" />
       </div>
       <h2>歌曲库</h2>
       <p>暂未实现</p>

@@ -15,33 +15,14 @@
               class="icon-btn-brand"
               title="新增收藏"
             >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.5"
-              >
-                <line x1="12" y1="5" x2="12" y2="19"></line>
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-              </svg>
+              <BookmarkPlus :size="20" :stroke-width="2.5" aria-hidden="true" />
             </button>
             <button
               @click="$emit('update:modelValue', false)"
               class="icon-btn-close"
+              aria-label="关闭收藏"
             >
-              <svg
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <line x1="18" y1="6" x2="6" y2="18"></line>
-                <line x1="6" y1="6" x2="18" y2="18"></line>
-              </svg>
+              <X :size="24" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -64,17 +45,7 @@
             @click="$emit('update:searchQuery', '')"
             class="search-clear-btn"
           >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
+            <X :size="16" aria-hidden="true" />
           </div>
         </div>
 
@@ -94,59 +65,21 @@
                 class="action-btn hover:text-brand"
                 title="编辑"
               >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path
-                    d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"
-                  ></path>
-                  <path
-                    d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"
-                  ></path>
-                </svg>
+                <SquarePen :size="18" aria-hidden="true" />
               </button>
               <button
                 @click="$emit('enqueue', fav)"
                 class="action-btn text-brand"
                 title="加入队列"
               >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                >
-                  <path d="M12 5v14M5 12h14"></path>
-                </svg>
+                <Plus :size="18" aria-hidden="true" />
               </button>
               <button
                 @click="$emit('remove', fav)"
                 class="action-btn text-danger hover:bg-danger/5"
                 title="取消收藏"
               >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                >
-                  <path
-                    d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
-                  ></path>
-                </svg>
+                <BookmarkMinus :size="18" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -183,6 +116,7 @@
 </template>
 
 <script setup lang="ts">
+import { BookmarkMinus, BookmarkPlus, Plus, SquarePen, X } from "@lucide/vue";
 import { ref, type PropType } from "vue";
 import { useBackdropClose } from "@/composables/useBackdropClose";
 import type { FavoriteSong } from "@/types/song";

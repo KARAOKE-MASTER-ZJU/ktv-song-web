@@ -2,7 +2,7 @@
 import type { PropType } from "vue";
 import type { RemoteQualityGroup } from "@/types/remote";
 import ControlPanel from "@/components/remote/ControlPanel.vue";
-import ControlIcon from "@/components/icons/ControlIcon.vue";
+import { ChevronDown } from "@lucide/vue";
 
 defineProps({
   quality: { type: String, default: "" },
@@ -53,7 +53,7 @@ defineEmits<{ "quality-change": [value: string] }>();
             </template>
           </template>
         </select>
-        <ControlIcon name="chevron-down" class="remote-select-chevron" />
+        <ChevronDown class="remote-select-chevron" aria-hidden="true" />
       </div>
     </div>
     <slot />

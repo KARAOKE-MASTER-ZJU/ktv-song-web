@@ -1,4 +1,11 @@
 <script setup lang="ts">
+import {
+  Bookmark,
+  CircleQuestionMark,
+  Copy,
+  CopyCheck,
+  Settings,
+} from "@lucide/vue";
 import { computed, ref } from "vue";
 import type { RoomId } from "@/features/room/roomApi";
 import type { RoomSyncStatus } from "@/types";
@@ -102,21 +109,13 @@ const openHelp = () => {
           ></span>
           主机模式 {{ hostMode ? "ON" : "OFF" }}
         </button>
-        <button @click="emit('open-favorites')" class="btn-icon">
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path
-              d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
-            ></path>
-          </svg>
+        <button
+          type="button"
+          aria-label="我的收藏"
+          @click="emit('open-favorites')"
+          class="btn-icon"
+        >
+          <Bookmark :size="20" aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -125,40 +124,15 @@ const openHelp = () => {
           title="帮助"
           @click="openHelp"
         >
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="10"></circle>
-            <path d="M12 16v-1"></path>
-            <path d="M12 13c0-2 3-2.2 3-5a3 3 0 1 0-6 0"></path>
-          </svg>
+          <CircleQuestionMark :size="20" aria-hidden="true" />
         </button>
         <button
+          type="button"
+          aria-label="设置"
           @click="emit('open-settings')"
           class="p-2 bg-white rounded-xl shadow-sm border border-slate-200 text-slate-500 hover:text-indigo-600 transition"
         >
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.5"
-            stroke-linecap="round"
-          >
-            <circle cx="12" cy="12" r="3"></circle>
-            <path
-              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"
-            ></path>
-          </svg>
+          <Settings :size="20" aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -173,37 +147,8 @@ const openHelp = () => {
           :title="copyLinkStatus || '复制房间链接'"
           @click.stop="copyRoomLink"
         >
-          <svg
-            v-if="!copyLinkStatus"
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <rect x="9" y="9" width="13" height="13" rx="2"></rect>
-            <path
-              d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
-            ></path>
-          </svg>
-          <svg
-            v-else
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.4"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M20 6 9 17l-5-5"></path>
-          </svg>
+          <Copy v-if="!copyLinkStatus" :size="14" aria-hidden="true" />
+          <CopyCheck v-else :size="14" aria-hidden="true" />
           <span>{{ copyLinkStatus ? "已复制" : "分享" }}</span>
         </button>
         <div

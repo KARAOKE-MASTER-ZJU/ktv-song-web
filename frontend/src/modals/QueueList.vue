@@ -27,19 +27,7 @@
           ]"
         >
           <div class="drag-handle" @click.stop>
-            <svg
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.5"
-              stroke-linecap="round"
-            >
-              <line x1="3" y1="12" x2="21" y2="12"></line>
-              <line x1="3" y1="6" x2="21" y2="6"></line>
-              <line x1="3" y1="18" x2="21" y2="18"></line>
-            </svg>
+            <GripVertical :size="15" :stroke-width="2.5" aria-hidden="true" />
           </div>
 
           <div class="song-content">
@@ -62,21 +50,13 @@
                 isFavorited(element) ? 'is-fav' : 'is-not-fav',
               ]"
               title="收藏"
+              :aria-pressed="isFavorited(element)"
             >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                :fill="isFavorited(element) ? 'currentColor' : 'none'"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path
-                  d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
-                ></path>
-              </svg>
+              <BookmarkCheck
+                v-if="isFavorited(element)"
+                v-bind="actionIconProps"
+              />
+              <BookmarkPlus v-else v-bind="actionIconProps" />
             </button>
 
             <button
@@ -84,17 +64,7 @@
               class="action-btn top-btn"
               title="置顶"
             >
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.5"
-                stroke-linecap="round"
-              >
-                <path d="M12 19V5M5 12l7-7 7 7" />
-              </svg>
+              <ArrowUpToLine v-bind="actionIconProps" />
             </button>
 
             <button
@@ -102,22 +72,7 @@
               class="action-btn edit-btn"
               title="编辑"
             >
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.5"
-                stroke-linecap="round"
-              >
-                <path
-                  d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"
-                ></path>
-                <path
-                  d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"
-                ></path>
-              </svg>
+              <SquarePen v-bind="actionIconProps" />
             </button>
 
             <button
@@ -125,20 +80,7 @@
               class="action-btn delete-btn"
               title="删除"
             >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-              >
-                <polyline points="3 6 5 6 21 6"></polyline>
-                <path
-                  d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
-                ></path>
-              </svg>
+              <Trash v-bind="actionIconProps" />
             </button>
           </div>
         </div>
@@ -150,9 +92,23 @@
 </template>
 
 <script setup lang="ts">
+import {
+  ArrowUpToLine,
+  BookmarkCheck,
+  BookmarkPlus,
+  GripVertical,
+  SquarePen,
+  Trash,
+} from "@lucide/vue";
 import type { PropType } from "vue";
 import draggable from "vuedraggable";
 import type { QueueDragChange, QueueItem, Song } from "@/types/song";
+
+const actionIconProps = {
+  size: 18,
+  strokeWidth: 2,
+  "aria-hidden": "true",
+} as const;
 
 defineProps({
   active: Boolean,

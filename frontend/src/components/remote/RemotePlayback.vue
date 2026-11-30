@@ -3,8 +3,7 @@ import { computed, ref, watch, type PropType } from "vue";
 import type { RemoteSong } from "@/types/remote";
 import ControlPanel from "@/components/remote/ControlPanel.vue";
 import ControlRange from "@/components/remote/ControlRange.vue";
-import ControlIcon from "@/components/icons/ControlIcon.vue";
-import RefreshIcon from "@/components/icons/RefreshIcon.vue";
+import { Pause, Play, RotateCw, SkipBack, SkipForward } from "@lucide/vue";
 
 const props = defineProps({
   song: { type: Object as PropType<RemoteSong | null>, default: null },
@@ -77,7 +76,9 @@ const formatTime = (seconds: number | null) => {
         :disabled="disabled || !song"
         @click="recastSong"
       >
-        <RefreshIcon
+        <RotateCw
+          :stroke-width="2.5"
+          aria-hidden="true"
           :key="recastVersion"
           :class="{ 'animate-spin-once': recastAnimating }"
           @animationend="finishRecastAnimation"
@@ -107,7 +108,7 @@ const formatTime = (seconds: number | null) => {
         aria-label="上一首"
         @click="$emit('previous')"
       >
-        <ControlIcon name="skip-back" />
+        <SkipBack aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -116,7 +117,7 @@ const formatTime = (seconds: number | null) => {
         :disabled="disabled"
         @click="$emit('toggle-playback')"
       >
-        <ControlIcon :name="isPlaying ? 'pause' : 'play'" />
+        <component :is="isPlaying ? Pause : Play" aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -124,7 +125,7 @@ const formatTime = (seconds: number | null) => {
         aria-label="下一首"
         @click="$emit('next')"
       >
-        <ControlIcon name="skip-forward" />
+        <SkipForward aria-hidden="true" />
       </button>
     </div>
   </ControlPanel>

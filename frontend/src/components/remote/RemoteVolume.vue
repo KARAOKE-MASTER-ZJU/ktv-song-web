@@ -2,7 +2,7 @@
 import type { PropType } from "vue";
 import ControlPanel from "@/components/remote/ControlPanel.vue";
 import ControlRange from "@/components/remote/ControlRange.vue";
-import ControlIcon from "@/components/icons/ControlIcon.vue";
+import { Minus, Plus } from "@lucide/vue";
 import ComfirmButton from "@/modals/components/ComfirmButton.vue";
 
 defineProps({
@@ -35,7 +35,7 @@ defineEmits<{
         :disabled="disabled"
         @click="$emit('decrease')"
       >
-        <ControlIcon name="minus" />
+        <Minus aria-hidden="true" />
       </ComfirmButton>
       <ControlRange
         v-if="absoluteVolume"
@@ -56,7 +56,7 @@ defineEmits<{
         :disabled="disabled"
         @click="$emit('increase')"
       >
-        <ControlIcon name="plus" />
+        <Plus aria-hidden="true" />
       </ComfirmButton>
     </div>
   </ControlPanel>

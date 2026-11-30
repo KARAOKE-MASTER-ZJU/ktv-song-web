@@ -7,20 +7,12 @@
           {{ tag }}
         </span>
       </div>
-      <svg
+      <ChevronDown
         class="collapse-icon"
         :class="{ 'is-active': isExpanded }"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2.5"
-          d="M19 9l-7 7-7-7"
-        />
-      </svg>
+        :stroke-width="2.5"
+        aria-hidden="true"
+      />
     </div>
 
     <transition
@@ -44,6 +36,7 @@
 </template>
 
 <script setup lang="ts">
+import { ChevronDown } from "@lucide/vue";
 import { ref } from "vue";
 defineProps<{ title?: string; tag?: string }>();
 const isExpanded = ref(false);

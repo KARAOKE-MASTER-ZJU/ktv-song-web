@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, type PropType } from "vue";
 import type { RemoteAppOption } from "@/types/remote";
-import ControlIcon from "@/components/icons/ControlIcon.vue";
-import RefreshIcon from "@/components/icons/RefreshIcon.vue";
+import { Pencil, RotateCw } from "@lucide/vue";
 import { useBackdropClose } from "@/composables/useBackdropClose";
 
 const props = defineProps({
@@ -64,7 +63,7 @@ function finishRefreshAnimation(event: AnimationEvent) {
       @click="openPicker"
     >
       <span>{{ selectedApp?.name || "选择投屏 App" }}</span>
-      <ControlIcon name="pencil" />
+      <Pencil aria-hidden="true" />
     </button>
   </div>
   <Teleport to="body">
@@ -89,7 +88,9 @@ function finishRefreshAnimation(event: AnimationEvent) {
           title="刷新"
           @click="refreshApps"
         >
-          <RefreshIcon
+          <RotateCw
+            :stroke-width="2.5"
+            aria-hidden="true"
             :key="refreshVersion"
             :class="{ 'animate-spin-once': refreshAnimating }"
             @animationend="finishRefreshAnimation"
