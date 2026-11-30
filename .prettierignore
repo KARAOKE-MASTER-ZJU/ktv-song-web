@@ -1,0 +1,14 @@
+# 依赖、缓存和构建产物
+node_modules/
+dist/
+backend/lib/
+coverage/
+.pnpm-store/
+.vite/
+
+# 静态资源
+frontend/public/
+
+# 锁文件和仓库规则
+pnpm-lock.yaml
+AGENTS.md

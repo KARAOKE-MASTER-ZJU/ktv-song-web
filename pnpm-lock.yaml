@@ -11,6 +11,9 @@ importers:
       cross-env:
         specifier: ^10.1.0
         version: 10.1.0
+      prettier:
+        specifier: 3.10.1
+        version: 3.10.1
 
 packages:
 
@@ -32,6 +35,11 @@ packages:
   path-key@3.1.1:
     resolution: {integrity: sha512-ojmeN0qd+y0jszEtoY48r0Peq5dwMEkIlCOu6Q5f41lfkswXuKtYrhgoTpLnyIcHm24Uhqx+5Tqm2InSwLhE6Q==}
     engines: {node: '>=8'}
+
+  prettier@3.10.1:
+    resolution: {integrity: sha512-70vp3ZUYoPlFbF9uiTdXHUUCGEIp7d4+6p+8DYbkm2jP7x/3i/paXVF6dopSI3zd/CEitrZN1rc4i85xWmmXlg==}
+    engines: {node: '>=14'}
+    hasBin: true
 
   shebang-command@2.0.0:
     resolution: {integrity: sha512-kHxr2zZpYtdmrN1qDjrrX/Z1rR1kG8Dx+gkpK1G4eXmvXswmcE1hTWBWYUzlraYw1/yZp6YuDY77YtvbN0dmDA==}
@@ -64,6 +72,8 @@ snapshots:
   isexe@2.0.0: {}
 
   path-key@3.1.1: {}
+
+  prettier@3.10.1: {}
 
   shebang-command@2.0.0:
     dependencies:
