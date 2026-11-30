@@ -27,13 +27,9 @@ import RoomUnavailableModal from "@/features/room/RoomUnavailableModal.vue";
 import { useRoomPlaylist } from "@/features/room/useRoomPlaylist";
 import { useRoomConnection } from "@/features/room/useRoomConnection";
 import { useRoomSession } from "@/features/room/useRoomSession";
+import { useRoomSettings } from "@/features/room/useRoomSettings";
 
-import type {
-  RoomPage,
-  RoomSettings,
-  RoomSyncStatus,
-  ToastType,
-} from "@/types";
+import type { RoomPage, RoomSyncStatus, ToastType } from "@/types";
 import type {
   FavoriteSong,
   QueueDragChange,
@@ -57,26 +53,7 @@ const {
   createMissingRoom,
 } = session;
 
-// 尝试读取统一存放的配置
-const localData: Partial<RoomSettings> = JSON.parse(
-  localStorage.getItem("ktv_config") || "{}",
-);
-
-// 初始化对象（如果统一配置里没有，就去拿以前分开存的旧 Key）
-const cfg = ref<RoomSettings>({
-  nickname: localData.nickname ?? (localStorage.getItem("ktv_nickname") || ""),
-  jumpMode:
-    localData.jumpMode ??
-    ((localStorage.getItem("ktv_jump_mode") as
-      RoomSettings["jumpMode"] | null) ||
-      "web"),
-  autoJump:
-    localData.autoJump ?? localStorage.getItem("ktv_auto_jump") === "true",
-  hostMode:
-    localData.hostMode ?? localStorage.getItem("ktv_host_mode") === "true",
-  wsMode: localData.wsMode ?? localStorage.getItem("ktv_ws_mode") !== "false",
-  bilibiliInstrumentalWarning: localData.bilibiliInstrumentalWarning ?? true,
-});
+const settings = useRoomSettings();
 
 // 控制页面元素的变量
 const activePage = ref<RoomPage>("control");
@@ -101,7 +78,7 @@ const {
 } = useRoomRemote({
   roomId,
   enabled: computed(() => activePage.value === "remote" && !roomNotFound.value),
-  polling: computed(() => !cfg.value.wsMode),
+  polling: computed(() => !settings.value.wsMode),
   sendViaSocket: (message) => connection.send(message),
 });
 const currentSync = ref<RoomSyncStatus>("WS_CONNECTING");
@@ -139,8 +116,8 @@ const {
 } = useBilibiliSearch({
   enqueue: (draft) => enqueueSong(draft),
   instrumentalWarningEnabled: () =>
-    cfg.value.bilibiliInstrumentalWarning !== false,
-  openPreview: (url) => executeJump(url, cfg.value.jumpMode),
+    settings.value.bilibiliInstrumentalWarning !== false,
+  openPreview: (url) => executeJump(url, settings.value.jumpMode),
   onResults: () => {
     showBiliSearchModal.value = true;
   },
@@ -151,7 +128,7 @@ const showTransientStatus = (status: RoomSyncStatus, delay = 1000) => {
   currentSync.value = status;
   setTimeout(() => {
     // 根据当前模式恢复基础状态
-    if (cfg.value.wsMode) {
+    if (settings.value.wsMode) {
       currentSync.value = connection.isSocketOpen()
         ? "WS_ONLINE"
         : "WS_CONNECTING";
@@ -174,11 +151,6 @@ const showToast = (msg: string, type: ToastType = "error") => {
   }, 2500);
 };
 
-watch(
-  cfg,
-  (newVal) => localStorage.setItem("ktv_config", JSON.stringify(newVal)),
-  { deep: true },
-);
 const {
   open: showAddModal,
   isAddingToFavorites,
@@ -226,7 +198,7 @@ watch(
   (newSong, oldSong) => {
     // 只有当开启了主机模式，且新歌确实存在，且与旧歌不同（通过 ID 判断）时执行
     if (
-      cfg.value.hostMode &&
+      settings.value.hostMode &&
       newSong &&
       (!oldSong || newSong.id !== oldSong.id)
     ) {
@@ -244,7 +216,7 @@ watch(
 );
 
 const enqueueSong = (draft: SongDraft) =>
-  playlist.enqueueSong(draft, cfg.value.nickname, () => {
+  playlist.enqueueSong(draft, settings.value.nickname, () => {
     showBiliSearchModal.value = false;
     resetSongEntry();
   });
@@ -276,7 +248,7 @@ const goToLink = (song: SongDraft | null) => {
       : `https://${url}`;
     jumpSongTitle.value = song.title;
 
-    if (cfg.value.autoJump) {
+    if (settings.value.autoJump) {
       confirmJump(); // 直接执行跳转
     }
   }
@@ -285,7 +257,7 @@ const goToLink = (song: SongDraft | null) => {
 const confirmJump = () => {
   if (pendingJumpUrl.value) {
     const url = pendingJumpUrl.value;
-    executeJump(url, cfg.value.jumpMode);
+    executeJump(url, settings.value.jumpMode);
     pendingJumpUrl.value = null;
   }
 };
@@ -367,7 +339,7 @@ const saveEdit = async (updatedData: SongDraft) => {
 
 const saveNickname = () => {
   if (tempNickname.value?.trim()) {
-    cfg.value.nickname = tempNickname.value.trim();
+    settings.value.nickname = tempNickname.value.trim();
     tempNickname.value = null;
     showNicknameModal.value = false;
   }
@@ -375,9 +347,9 @@ const saveNickname = () => {
 
 const connection = useRoomConnection({
   roomId: String(roomId.value),
-  nickname: cfg.value.nickname,
+  nickname: settings.value.nickname,
   isActive: () => !playlist.isDisposed() && !roomNotFound.value,
-  isWebSocketMode: () => cfg.value.wsMode,
+  isWebSocketMode: () => settings.value.wsMode,
   onStatus: (status) => {
     currentSync.value = status;
   },
@@ -396,9 +368,9 @@ const connection = useRoomConnection({
 const markRoomNotFound = session.bindSync({
   playlist,
   connection,
-  isWebSocketMode: () => cfg.value.wsMode,
+  isWebSocketMode: () => settings.value.wsMode,
   onEntry: () => {
-    if (!cfg.value.nickname) showNicknameModal.value = true;
+    if (!settings.value.nickname) showNicknameModal.value = true;
   },
 });
 </script>
@@ -424,7 +396,7 @@ const markRoomNotFound = session.bindSync({
 
     <RoomHeader
       v-show="activePage === 'control'"
-      v-model:host-mode="cfg.hostMode"
+      v-model:host-mode="settings.hostMode"
       :room-id="roomId"
       :room-uuid="roomUuid"
       :sync-status="currentSync"
@@ -485,7 +457,7 @@ const markRoomNotFound = session.bindSync({
     <NicknameModal
       v-model="showNicknameModal"
       v-model:tempNickname="tempNickname"
-      :has-nickname="!!cfg.nickname"
+      :has-nickname="!!settings.nickname"
       @save="saveNickname"
     />
 
@@ -542,7 +514,7 @@ const markRoomNotFound = session.bindSync({
       @go-to="goToLink"
     />
 
-    <SettingsModal v-model="showSettings" v-model:cfg="cfg" />
+    <SettingsModal v-model="showSettings" v-model:cfg="settings" />
 
     <ShuffleConfirmModal v-model="showShuffleConfirm" @confirm="shuffleSongs" />
 
