@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref, computed, watch } from "vue";
+import { ref, computed } from "vue";
 import ShuffleConfirmModal from "@/modals/ShuffleConfirmModal.vue";
 import SettingsModal from "@/modals/SettingsModal.vue";
-import JumpConfirmModal from "@/modals/JumpConfirmModal.vue";
+import JumpConfirmModal from "@/features/room/JumpConfirmModal.vue";
 import DeleteConfirmModal from "@/modals/DeleteConfirmModal.vue";
 import EditSongModal from "@/features/room/EditSongModal.vue";
 import AddSongModal from "@/features/song-picker/AddSongModal.vue";
@@ -17,10 +17,7 @@ import { useRoomRemote } from "@/features/remote/useRoomRemote";
 import { useBilibiliSearch } from "@/features/bilibili/useBilibiliSearch";
 import FavoritesModal from "@/features/favorites/FavoritesModal.vue";
 import { useFavorites } from "@/features/favorites/useFavorites";
-import {
-  executeJump,
-  parseBilibiliShortLink,
-} from "@/features/bilibili/bilibiliLinks";
+import { parseBilibiliShortLink } from "@/features/bilibili/bilibiliLinks";
 import PlaylistControlSection from "@/features/room/PlaylistControlSection.vue";
 import RoomHeader from "@/features/room/RoomHeader.vue";
 import RoomUnavailableModal from "@/features/room/RoomUnavailableModal.vue";
@@ -29,6 +26,7 @@ import { useRoomConnection } from "@/features/room/useRoomConnection";
 import { useRoomSession } from "@/features/room/useRoomSession";
 import { useRoomSettings } from "@/features/room/useRoomSettings";
 import { useRoomSongEdit } from "@/features/room/useRoomSongEdit";
+import { useRoomSongJump } from "@/features/room/useRoomSongJump";
 
 import type { RoomPage, RoomSyncStatus, ToastType } from "@/types";
 import type { QueueDragChange, QueueItem, SongDraft } from "@/types/song";
@@ -75,8 +73,6 @@ const currentSync = ref<RoomSyncStatus>("WS_CONNECTING");
 // 临时变量
 const tempNickname = ref<string | null>("");
 // const fileInput = ref(null);
-const pendingJumpUrl = ref<string | null>(null); // 存储待跳转的 URL
-const jumpSongTitle = ref(""); // 存储待跳转的歌曲标题
 const isRefreshing = ref(false);
 
 const {
@@ -105,7 +101,7 @@ const {
   enqueue: (draft) => enqueueSong(draft),
   instrumentalWarningEnabled: () =>
     settings.value.bilibiliInstrumentalWarning !== false,
-  openPreview: (url) => executeJump(url, settings.value.jumpMode),
+  openPreview: (url) => openSongLink(url),
   onResults: () => {
     showBiliSearchModal.value = true;
   },
@@ -181,28 +177,13 @@ const {
 } = playlist;
 const { editingSong, startEdit, saveEdit } = useRoomSongEdit(playlist);
 
-// 监听正在播放歌曲的变化
-watch(
-  () => singing.value,
-  (newSong, oldSong) => {
-    // 只有当开启了主机模式，且新歌确实存在，且与旧歌不同（通过 ID 判断）时执行
-    if (
-      settings.value.hostMode &&
-      newSong &&
-      (!oldSong || newSong.id !== oldSong.id)
-    ) {
-      console.log("主机模式：检测到切歌，正在自动跳转...", newSong.title);
-
-      if (newSong.url) {
-        // 主机模式下直接跳转，不弹窗确认
-        // 为了保证稳定性，延迟 800ms 等待数据同步完成
-        setTimeout(() => {
-          window.location.href = newSong.url;
-        }, 800);
-      }
-    }
-  },
-);
+const {
+  pendingJumpUrl,
+  jumpSongTitle,
+  goToLink,
+  confirmJump,
+  openLink: openSongLink,
+} = useRoomSongJump(singing, settings);
 
 const enqueueSong = (draft: SongDraft) =>
   playlist.enqueueSong(draft, settings.value.nickname, () => {
@@ -227,28 +208,6 @@ const confirmDelete = async () => {
 const shuffleSongs = () => {
   showShuffleConfirm.value = false;
   return playlist.shuffleSongs();
-};
-
-const goToLink = (song: SongDraft | null) => {
-  if (song && song.url) {
-    const url = song.url.trim();
-    pendingJumpUrl.value = /^(?:https?|bilibili):\/\//i.test(url)
-      ? url
-      : `https://${url}`;
-    jumpSongTitle.value = song.title;
-
-    if (settings.value.autoJump) {
-      confirmJump(); // 直接执行跳转
-    }
-  }
-};
-
-const confirmJump = () => {
-  if (pendingJumpUrl.value) {
-    const url = pendingJumpUrl.value;
-    executeJump(url, settings.value.jumpMode);
-    pendingJumpUrl.value = null;
-  }
 };
 
 const onDragChange = async (evt: QueueDragChange) => {
