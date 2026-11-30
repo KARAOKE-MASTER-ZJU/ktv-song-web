@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HistoryPageLayout from "@/pages/history/HistoryPageLayout.vue";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import ComfirmButton from "@/modals/components/ComfirmButton.vue";
 import {
@@ -131,123 +132,115 @@ async function copyRooms() {
 </script>
 
 <template>
-  <main class="min-h-screen p-4 sm:p-8">
-    <div
-      class="max-w-2xl mx-auto bg-(--brand-color-bg)/95 backdrop-blur-sm rounded-xl border-4 border-slate-100 shadow-2xl p-5 sm:p-8"
+  <HistoryPageLayout>
+    <RouterLink to="/history" class="page-link">← 返回历史房间</RouterLink>
+    <h1 class="text-2xl sm:text-3xl font-black text-slate-800 mt-5">
+      导入 / 导出房间
+    </h1>
+    <div class="h-1 w-14 bg-(--brand-color) rounded-full mt-3"></div>
+    <p class="text-sm text-slate-500 mt-4">
+      通过 UUID 导入房间，或导出所选记录，在其他设备继续查看。
+    </p>
+
+    <form class="mt-6 space-y-3" @submit.prevent="importRooms">
+      <label for="room-uuids" class="block text-sm font-bold text-slate-700"
+        >通过 UUID 导入房间</label
+      >
+      <textarea
+        id="room-uuids"
+        v-model="input"
+        :disabled="busy"
+        rows="3"
+        placeholder="粘贴 UUID，多个可用换行或逗号分隔"
+        class="w-full min-w-0 resize-y p-4 bg-[#DDDDDB] rounded-xl text-sm text-slate-700 focus:ring-2 focus:ring-(--brand-color)/30"
+      ></textarea>
+      <ComfirmButton
+        class="px-4 disabled:opacity-50 disabled:cursor-not-allowed"
+        type="primary"
+        :disabled="busy || !input.trim()"
+        @click="importRooms"
+        >{{ busy ? "导入中…" : "导入房间" }}</ComfirmButton
+      >
+    </form>
+    <p
+      v-if="message"
+      role="status"
+      class="mt-4 text-sm text-slate-600 break-words"
     >
-      <RouterLink
-        to="/history"
-        class="text-sm font-bold text-slate-500 hover:text-(--brand-color)"
-        >← 返回历史房间</RouterLink
-      >
-      <h1 class="text-2xl sm:text-3xl font-black text-slate-800 mt-5">
-        导入 / 导出房间
-      </h1>
-      <div class="h-1 w-14 bg-(--brand-color) rounded-full mt-3"></div>
-      <p class="text-sm text-slate-500 mt-4">
-        通过 UUID 导入房间，或导出所选记录，在其他设备继续查看。
-      </p>
+      {{ message }}
+    </p>
 
-      <form class="mt-6 space-y-3" @submit.prevent="importRooms">
-        <label for="room-uuids" class="block text-sm font-bold text-slate-700"
-          >通过 UUID 导入房间</label
-        >
-        <textarea
-          id="room-uuids"
-          v-model="input"
-          :disabled="busy"
-          rows="3"
-          placeholder="粘贴 UUID，多个可用换行或逗号分隔"
-          class="w-full min-w-0 resize-y p-4 bg-[#DDDDDB] rounded-xl text-sm text-slate-700 focus:ring-2 focus:ring-(--brand-color)/30"
-        ></textarea>
-        <ComfirmButton
-          class="px-4 disabled:opacity-50 disabled:cursor-not-allowed"
-          type="primary"
-          :disabled="busy || !input.trim()"
-          @click="importRooms"
-          >{{ busy ? "导入中…" : "导入房间" }}</ComfirmButton
-        >
-      </form>
-      <p
-        v-if="message"
-        role="status"
-        class="mt-4 text-sm text-slate-600 break-words"
+    <h2 class="mt-8 text-lg font-black text-slate-700">导出历史房间</h2>
+    <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+      <label
+        class="flex items-center gap-2 text-sm font-bold text-slate-600 py-2"
       >
-        {{ message }}
-      </p>
-
-      <h2 class="mt-8 text-lg font-black text-slate-700">导出历史房间</h2>
-      <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <label
-          class="flex items-center gap-2 text-sm font-bold text-slate-600 py-2"
-        >
-          <input
-            type="checkbox"
-            :checked="allSelected"
-            :disabled="!rooms.length"
-            class="accent-(--brand-color) w-4 h-4"
-            @change="
-              selected = ($event.target as HTMLInputElement).checked
-                ? rooms.map((room) => room.uuid)
-                : []
-            "
-          />
-          全选（{{ rooms.length }}）
-        </label>
-        <span class="text-sm text-slate-400"
-          >已选 {{ selected.length }} 个房间</span
-        >
-      </div>
-      <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <ComfirmButton
-          class="px-4 disabled:opacity-50 disabled:cursor-not-allowed"
-          type="secondary"
-          :disabled="!selected.length"
-          @click="exportRooms"
-          >导出到文件</ComfirmButton
-        >
-        <ComfirmButton
-          class="px-4 disabled:opacity-50 disabled:cursor-not-allowed"
-          type="secondary"
-          :disabled="!selected.length || copying"
-          @click="copyRooms"
-          >{{ copying ? "复制中…" : "导出到剪贴板" }}</ComfirmButton
-        >
-      </div>
-      <p v-if="!rooms.length" class="py-12 text-center text-sm text-slate-400">
-        暂无历史房间，加入房间或导入 UUID 后会显示在这里。
-      </p>
-      <ul v-else class="mt-4 space-y-3">
-        <li
-          v-for="room in rooms"
-          :key="room.uuid"
-          class="flex items-center gap-3 p-4 rounded-xl border-2 border-slate-100 bg-white"
-        >
-          <input
-            v-model="selected"
-            type="checkbox"
-            :value="room.uuid"
-            :aria-label="`选择房间 ${room.roomId || room.uuid}`"
-            class="w-4 h-4 shrink-0 accent-(--brand-color)"
-          />
-          <RouterLink
-            :to="{ name: 'RoomArchive', params: { uuid: room.uuid } }"
-            class="min-w-0 flex-1 group"
-          >
-            <p
-              class="font-bold text-slate-700 group-hover:text-(--brand-color) break-all"
-            >
-              房间 {{ room.roomId || "未知" }} <span class="text-sm">→</span>
-            </p>
-            <p class="text-[11px] text-slate-400 break-all mt-1">
-              {{ room.uuid }}
-            </p>
-            <p class="text-xs text-slate-400 mt-2">
-              记录于 {{ formatDate(room.savedAt) }}
-            </p>
-          </RouterLink>
-        </li>
-      </ul>
+        <input
+          type="checkbox"
+          :checked="allSelected"
+          :disabled="!rooms.length"
+          class="accent-(--brand-color) w-4 h-4"
+          @change="
+            selected = ($event.target as HTMLInputElement).checked
+              ? rooms.map((room) => room.uuid)
+              : []
+          "
+        />
+        全选（{{ rooms.length }}）
+      </label>
+      <span class="text-sm text-slate-400"
+        >已选 {{ selected.length }} 个房间</span
+      >
     </div>
-  </main>
+    <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <ComfirmButton
+        class="px-4 disabled:opacity-50 disabled:cursor-not-allowed"
+        type="secondary"
+        :disabled="!selected.length"
+        @click="exportRooms"
+        >导出到文件</ComfirmButton
+      >
+      <ComfirmButton
+        class="px-4 disabled:opacity-50 disabled:cursor-not-allowed"
+        type="secondary"
+        :disabled="!selected.length || copying"
+        @click="copyRooms"
+        >{{ copying ? "复制中…" : "导出到剪贴板" }}</ComfirmButton
+      >
+    </div>
+    <p v-if="!rooms.length" class="py-12 text-center text-sm text-slate-400">
+      暂无历史房间，加入房间或导入 UUID 后会显示在这里。
+    </p>
+    <ul v-else class="mt-4 space-y-3">
+      <li
+        v-for="room in rooms"
+        :key="room.uuid"
+        class="flex items-center gap-3 p-4 rounded-xl border-2 border-slate-100 bg-white"
+      >
+        <input
+          v-model="selected"
+          type="checkbox"
+          :value="room.uuid"
+          :aria-label="`选择房间 ${room.roomId || room.uuid}`"
+          class="w-4 h-4 shrink-0 accent-(--brand-color)"
+        />
+        <RouterLink
+          :to="{ name: 'RoomArchive', params: { uuid: room.uuid } }"
+          class="min-w-0 flex-1 group"
+        >
+          <p
+            class="font-bold text-slate-700 group-hover:text-(--brand-color) break-all"
+          >
+            房间 {{ room.roomId || "未知" }} <span class="text-sm">→</span>
+          </p>
+          <p class="text-[11px] text-slate-400 break-all mt-1">
+            {{ room.uuid }}
+          </p>
+          <p class="text-xs text-slate-400 mt-2">
+            记录于 {{ formatDate(room.savedAt) }}
+          </p>
+        </RouterLink>
+      </li>
+    </ul>
+  </HistoryPageLayout>
 </template>

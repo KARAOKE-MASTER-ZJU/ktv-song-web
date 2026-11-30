@@ -1,8 +1,6 @@
 <template>
   <div class="min-h-screen flex items-center justify-center p-4">
-    <div
-      class="w-full max-w-sm bg-(--brand-color-bg)/95 backdrop-blur-sm p-8 rounded-xl border-4 border-slate-100 shadow-2xl animate-pop"
-    >
+    <div class="page-surface animate-pop w-full max-w-sm p-8">
       <header class="text-center mb-8">
         <div class="inline-block relative">
           <img
@@ -22,7 +20,7 @@
           v-model.trim="roomInput"
           type="text"
           maxlength="10"
-          class="w-full px-6 py-5 bg-[#DDDDDB] rounded-xl text-center text-4xl font-bold tracking-widest text-slate-700 border-4 border-transparent focus:border-(--brand-color)/20 transition-all placeholder:text-slate-300"
+          class="room-code-input"
           placeholder="88888"
           autofocus
           @keyup.enter="createRoom"
@@ -57,11 +55,7 @@
       </div>
 
       <div class="mt-8 flex flex-col items-center gap-4">
-        <RouterLink
-          to="/history"
-          class="text-sm font-bold text-slate-500 hover:text-(--brand-color) transition-colors"
-          >历史房间记录 →</RouterLink
-        >
+        <RouterLink to="/history" class="page-link">历史房间记录 →</RouterLink>
         <div class="flex items-center gap-4">
           <a
             href="https://github.com/starfreedomx/ktv-song-web"
@@ -169,7 +163,22 @@ const joinRoom = async () => {
 <style scoped>
 @reference "tailwindcss";
 
-input::placeholder {
+.room-code-input {
+  @apply w-full rounded-xl border-4 border-transparent px-6 py-5 text-center text-4xl font-bold tracking-widest text-slate-700 transition-[border-color];
+  background-color: #dddddb;
+}
+
+.room-code-input:focus {
+  border-color: color-mix(in oklab, var(--brand-color) 20%, transparent);
+}
+
+@media (forced-colors: none) {
+  .room-code-input {
+    outline-color: transparent;
+  }
+}
+
+.room-code-input::placeholder {
   color: #505050;
   opacity: 1;
 }
