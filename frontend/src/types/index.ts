@@ -19,3 +19,7 @@ export interface RoomExistsResponse {
 
 export type ToastType = 'error' | 'success';
 export type RoomPage = 'control' | 'remote' | 'library';
+
+export type RoomSyncStatus =
+    | 'WS_CONNECTING' | 'WS_ONLINE' | 'POLLING_IDLE' | 'OFFLINE'
+    | 'FETCHING' | 'SUCCESS' | 'FAILED';
