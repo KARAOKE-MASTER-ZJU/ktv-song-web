@@ -1,17 +1,29 @@
-import { ref, watch, onUnmounted, type Ref } from "vue";
-import type { LocationQueryValue } from "vue-router";
-import type { RemoteAppOption, RemoteAppState } from "@/types/remote";
+import { computed, onUnmounted, ref, watch, type Ref } from "vue";
+import type { RoomId } from "@/features/room/roomApi";
+import type {
+  RemoteAppOption,
+  RemoteAppState,
+  RemoteCommand,
+  RemoteNotice,
+} from "@/types/remote";
 
-type RoomQuery = LocationQueryValue | LocationQueryValue[] | undefined;
 type RemoteStateResponse = (
   { success: true; apps: RemoteAppState[] } | { success: false }
 ) & { msg?: string };
 
-export function useRemoteApps(
-  roomId: Readonly<Ref<RoomQuery>>,
-  enabled: Readonly<Ref<boolean>>,
-  polling: Readonly<Ref<boolean>>,
-) {
+interface RoomRemoteOptions {
+  roomId: Readonly<Ref<RoomId>>;
+  enabled: Readonly<Ref<boolean>>;
+  polling: Readonly<Ref<boolean>>;
+  sendViaSocket: (message: object) => boolean;
+}
+
+export function useRoomRemote({
+  roomId,
+  enabled,
+  polling,
+  sendViaSocket,
+}: RoomRemoteOptions) {
   const apps = ref<RemoteAppOption[]>([]);
   const error = ref("");
   let request: Promise<boolean> | null = null;
@@ -105,5 +117,71 @@ export function useRemoteApps(
     clearInterval(pollingTimer);
   });
 
-  return { apps, error, refresh };
+  const selectedAppId = ref("");
+  const playback = computed(
+    () =>
+      apps.value.find((app) => app.id === selectedAppId.value)?.playback ?? {},
+  );
+  // 状态推送直接合并进列表，不再回拉；更旧的快照按 seq 丢弃。
+  const applyRemoteState = ({
+    appId,
+    playback,
+  }: Extract<RemoteNotice, { type: "remote:state" }>) => {
+    if (!appId || !playback) return;
+    const app = apps.value.find((item) => item.appId === appId);
+    if (!app) {
+      // 快照可能比列表新（例如刚上线），补拉一次。
+      refresh();
+      return;
+    }
+    const current = app.playback;
+    if (
+      current &&
+      typeof current.seq === "number" &&
+      playback.seq <= current.seq
+    )
+      return;
+    app.playback = playback;
+  };
+
+  const onNotice = (notice: RemoteNotice) => {
+    if (notice.type === "remote:apps") {
+      refresh();
+      return;
+    }
+    if (notice.type === "remote:state") applyRemoteState(notice);
+  };
+
+  // 遥控命令：优先走房间 WS，没有 WS 时退回 HTTP。
+  const sendCommand = ({ command, payload }: Partial<RemoteCommand> = {}) => {
+    if (!command) return;
+    const app = apps.value.find((item) => item.id === selectedAppId.value);
+    if (!app) return;
+    const message: {
+      appId: string;
+      sessionId: string;
+      command: RemoteCommand["command"];
+      payload?: RemoteCommand["payload"];
+    } = { appId: app.appId, sessionId: app.sessionId, command };
+    if (payload && Object.keys(payload).length) message.payload = payload;
+    if (sendViaSocket({ type: "remote:command", ...message })) return;
+    fetch(
+      `/api/remote/command?roomId=${encodeURIComponent(String(roomId.value ?? ""))}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(message),
+      },
+    ).catch((error) => console.error("Remote Command Error:", error));
+  };
+
+  return {
+    apps,
+    error,
+    refresh,
+    selectedAppId,
+    playback,
+    onNotice,
+    sendCommand,
+  };
 }

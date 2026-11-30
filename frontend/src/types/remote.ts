@@ -22,6 +22,10 @@ export interface RemotePlaybackSnapshot {
   capabilities: RemoteCapabilities;
 }
 
+export type RemoteNotice =
+  | { type: "remote:apps" }
+  | { type: "remote:state"; appId: string; playback: RemotePlaybackSnapshot };
+
 export interface RemoteAppState {
   appId: string;
   sessionId: string;

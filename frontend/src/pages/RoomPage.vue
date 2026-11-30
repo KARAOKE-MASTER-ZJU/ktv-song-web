@@ -15,7 +15,7 @@ import Toast from "@/components/Toast.vue";
 import LibraryBigIcon from "@/components/icons/LibraryBigIcon.vue";
 import RemoteControlPage from "@/components/RemoteControlPage.vue";
 import { rememberRoom } from "@/features/room/roomHistory";
-import { useRemoteApps } from "@/composables/useRemoteApps";
+import { useRoomRemote } from "@/features/remote/useRoomRemote";
 import { useBilibiliSearch } from "@/features/bilibili/useBilibiliSearch";
 import FavoritesModal from "@/features/favorites/FavoritesModal.vue";
 import { useFavorites } from "@/features/favorites/useFavorites";
@@ -31,10 +31,7 @@ import {
   requestRoomExists,
 } from "@/features/room/roomApi";
 import { useRoomPlaylist } from "@/features/room/useRoomPlaylist";
-import {
-  useRoomConnection,
-  type RoomNotice,
-} from "@/features/room/useRoomConnection";
+import { useRoomConnection } from "@/features/room/useRoomConnection";
 
 import type {
   CreateRoomResponse,
@@ -52,7 +49,6 @@ import type {
   SongDraft,
   SongPatch,
 } from "@/types/song";
-import type { RemoteCommand } from "@/types/remote";
 
 type EditableSong = Song | FavoriteSong;
 
@@ -118,35 +114,16 @@ const {
   apps: remoteApps,
   error: remoteAppsError,
   refresh: refreshRemoteApps,
-} = useRemoteApps(
+  selectedAppId: remoteAppId,
+  playback: remotePlayback,
+  onNotice: onRemoteNotice,
+  sendCommand: sendRemoteCommand,
+} = useRoomRemote({
   roomId,
-  computed(() => activePage.value === "remote" && !roomNotFound.value),
-  computed(() => !cfg.value.wsMode),
-);
-// 遥控页当前选中的执行端，由 RemoteControlPage 通过 v-model:app-id 维护。
-const remoteAppId = ref("");
-const remotePlayback = computed(
-  () =>
-    remoteApps.value.find((app) => app.id === remoteAppId.value)?.playback ??
-    {},
-);
-// 状态推送直接合并进列表，不再回拉；更旧的快照按 seq 丢弃。
-const applyRemoteState = ({
-  appId,
-  playback,
-}: Extract<RoomNotice, { type: "remote:state" }>) => {
-  if (!appId || !playback) return;
-  const app = remoteApps.value.find((item) => item.appId === appId);
-  if (!app) {
-    // 快照可能比列表新（例如刚上线），补拉一次。
-    refreshRemoteApps();
-    return;
-  }
-  const current = app.playback;
-  if (current && typeof current.seq === "number" && playback.seq <= current.seq)
-    return;
-  app.playback = playback;
-};
+  enabled: computed(() => activePage.value === "remote" && !roomNotFound.value),
+  polling: computed(() => !cfg.value.wsMode),
+  sendViaSocket: (message) => connection.send(message),
+});
 const currentSync = ref<RoomSyncStatus>("WS_CONNECTING");
 
 // 临时变量
@@ -448,43 +425,10 @@ const connection = useRoomConnection({
     refreshRemoteApps();
   },
   onNotice: (data) => {
-    if (data.type === "remote:apps") {
-      refreshRemoteApps();
-      return;
-    }
-    if (data.type === "remote:state") {
-      applyRemoteState(data);
-      return;
-    }
     if (data.type === "UPDATE") playlist.onServerUpdate(data.hash);
+    else onRemoteNotice(data);
   },
 });
-
-// 遥控命令：优先走房间 WS，没有 WS 时退回 HTTP。
-const sendRemoteCommand = ({
-  command,
-  payload,
-}: Partial<RemoteCommand> = {}) => {
-  if (!command) return;
-  const app = remoteApps.value.find((item) => item.id === remoteAppId.value);
-  if (!app) return;
-  const message: {
-    appId: string;
-    sessionId: string;
-    command: RemoteCommand["command"];
-    payload?: RemoteCommand["payload"];
-  } = { appId: app.appId, sessionId: app.sessionId, command };
-  if (payload && Object.keys(payload).length) message.payload = payload;
-  if (connection.send({ type: "remote:command", ...message })) return;
-  fetch(
-    `/api/remote/command?roomId=${encodeURIComponent(String(roomId.value ?? ""))}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(message),
-    },
-  ).catch((error) => console.error("Remote Command Error:", error));
-};
 
 const stopSyncDrivers = () => {
   playlist.clearPendingSync();

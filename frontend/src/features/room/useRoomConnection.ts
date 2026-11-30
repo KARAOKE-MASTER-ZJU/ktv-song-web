@@ -1,9 +1,6 @@
-import type { RemotePlaybackSnapshot } from "@/types/remote";
+import type { RemoteNotice } from "@/types/remote";
 
-export type RoomNotice =
-  | { type: "remote:apps" }
-  | { type: "remote:state"; appId: string; playback: RemotePlaybackSnapshot }
-  | { type: "UPDATE"; hash: string };
+export type RoomNotice = RemoteNotice | { type: "UPDATE"; hash: string };
 
 type RoomSocketMessage = RoomNotice | { type: "pong" };
 type ConnectionStatus =
