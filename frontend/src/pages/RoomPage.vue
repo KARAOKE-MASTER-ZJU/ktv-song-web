@@ -13,7 +13,6 @@ import BottomNav from "@/modals/BottomNav.vue";
 import FloatingSongActions from "@/modals/FloatingSongActions.vue";
 import QueueList from "@/modals/QueueList.vue";
 import HistoryList from "@/modals/HistoryList.vue";
-import ComfirmButton from "@/modals/components/ComfirmButton.vue";
 import Toast from "@/components/Toast.vue";
 import LibraryBigIcon from '@/components/icons/LibraryBigIcon.vue';
 import RemoteControlPage from '@/components/RemoteControlPage.vue';
@@ -23,6 +22,7 @@ import { useBilibiliSearch } from '@/features/bilibili/useBilibiliSearch';
 import FavoritesModal from '@/features/favorites/FavoritesModal.vue';
 import { useFavorites } from '@/features/favorites/useFavorites';
 import { executeJump, handleAutoRecognize, parseBilibiliShortLink } from '@/features/bilibili/bilibiliLinks';
+import RoomUnavailableModal from '@/features/room/RoomUnavailableModal.vue';
 import { requestRoomCreation, requestRoomExists } from '@/features/room/roomApi';
 import { useRoomPlaylist } from '@/features/room/useRoomPlaylist';
 import { useRoomConnection, type RoomNotice } from '@/features/room/useRoomConnection';
@@ -555,40 +555,14 @@ onUnmounted(() => {
     <div class="brand-theme">
     <p v-if="serviceError" role="alert" class="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-600">{{ serviceError }}</p>
 
-    <div v-if="roomNotFound" class="room-not-found-overlay">
-        <div class="room-not-found-card">
-            <div class="inline-block relative">
-                <img
-                    src="/exclamation.svg"
-                    class="absolute -left-9 top-2 w-10 h-10 object-contain"
-                    alt=""
-                />
-                <h1 class="text-3xl font-black text-slate-800 mb-1">karalive</h1>
-                <div class="h-1 w-full bg-[var(--brand-color)] rounded-full"></div>
-            </div>
-
-            <h2 class="room-not-found-title">房间不存在或已失效</h2>
-            <p class="room-not-found-desc">房间可能已被删除，或链接已失效。可以直接创建当前房间，或返回首页创建或加入其他房间。</p>
-            <p v-if="roomId" class="room-not-found-desc break-all">房间号：{{ roomId }}</p>
-            <p v-if="createRoomError" role="alert" class="mt-4 text-sm font-bold text-red-500">{{ createRoomError }}</p>
-
-            <ComfirmButton
-                type="primary"
-                class="w-full mt-8 disabled:opacity-50 disabled:cursor-wait"
-                :disabled="createRoomLoading"
-                @click="createMissingRoom"
-            >
-                {{ createRoomLoading ? '创建中…' : '创建房间' }}
-            </ComfirmButton>
-            <ComfirmButton
-                type="secondary"
-                class="w-full mt-3"
-                @click="backHome()"
-            >
-                返回首页
-            </ComfirmButton>
-        </div>
-    </div>
+    <RoomUnavailableModal
+        :open="roomNotFound"
+        :room-id="roomId"
+        :creating="createRoomLoading"
+        :error="createRoomError"
+        @create="createMissingRoom"
+        @back="backHome"
+    />
 
     <section v-show="activePage === 'control'" aria-label="歌单控制">
     <header class="mb-6">
@@ -1045,37 +1019,5 @@ onUnmounted(() => {
 }
 .tab-btn.inactive {
     @apply text-slate-400 hover:text-slate-600;
-}
-
-/* 7. 房间不存在全屏状态（贴合 Home 卡片质感） */
-.room-not-found-overlay {
-    @apply fixed inset-0 z-50 flex items-center justify-center p-4;
-    background-color: var(--brand-color-bg);
-}
-
-.room-not-found-card {
-    @apply w-full max-w-sm bg-[#FEFEFC]/95 backdrop-blur-sm p-8 rounded-xl border-4 border-slate-100 shadow-2xl text-center;
-    animation: roomFadeUp 0.5s ease-out;
-}
-
-.room-not-found-title {
-    @apply mt-8 text-2xl font-black;
-    color: var(--text-main);
-}
-
-.room-not-found-desc {
-    @apply mt-3 text-sm font-bold leading-relaxed;
-    color: var(--text-sub);
-}
-
-@keyframes roomFadeUp {
-    from {
-        opacity: 0;
-        transform: translateY(20px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
 }
 </style>
