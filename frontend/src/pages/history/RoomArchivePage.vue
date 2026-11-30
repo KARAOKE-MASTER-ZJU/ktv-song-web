@@ -92,11 +92,11 @@ async function join() {
   <main class="min-h-screen p-4 sm:p-8">
     <div
       :aria-busy="loading"
-      class="max-w-3xl mx-auto bg-[#FEFEFC]/95 backdrop-blur-sm rounded-xl border-4 border-slate-100 shadow-2xl p-5 sm:p-8"
+      class="max-w-3xl mx-auto bg-(--brand-color-bg)/95 backdrop-blur-sm rounded-xl border-4 border-slate-100 shadow-2xl p-5 sm:p-8"
     >
       <RouterLink
         to="/history"
-        class="text-sm font-bold text-slate-500 hover:text-[#FE3C71]"
+        class="text-sm font-bold text-slate-500 hover:text-(--brand-color)"
         >← 历史房间记录</RouterLink
       >
       <div class="flex flex-wrap justify-between items-center gap-3 mt-5">
@@ -112,14 +112,14 @@ async function join() {
           <template v-else>历史房间</template>
         </h1>
         <span
-          class="text-xs font-bold text-[#FE3C71] bg-[#FE3C71]/10 px-3 py-1.5 rounded-full"
+          class="text-xs font-bold text-(--brand-color) bg-(--brand-color)/10 px-3 py-1.5 rounded-full"
           >只读存档</span
         >
       </div>
       <p class="text-[11px] text-slate-400 break-all mt-2">
         UUID: {{ route.params.uuid }}
       </p>
-      <div class="h-1 w-14 bg-[#FE3C71] rounded-full mt-4"></div>
+      <div class="h-1 w-14 bg-(--brand-color) rounded-full mt-4"></div>
       <p role="status" class="sr-only">
         {{
           loading

@@ -18,33 +18,22 @@
       </div>
 
       <div class="song-actions">
-        <button
+        <SongCardAction
+          :icon="isFavorited(element) ? BookmarkCheck : BookmarkPlus"
+          :pressed="isFavorited(element)"
+          label="收藏"
           @click.stop="$emit('toggle-favorite', element)"
-          :class="[
-            'action-btn',
-            isFavorited(element) ? 'is-fav' : 'is-not-fav',
-          ]"
-          title="收藏"
-          :aria-pressed="isFavorited(element)"
-        >
-          <BookmarkCheck
-            v-if="isFavorited(element)"
-            :size="15"
-            aria-hidden="true"
-          />
-          <BookmarkPlus v-else :size="15" aria-hidden="true" />
-        </button>
+        />
 
-        <button
+        <SongCardAction
+          :icon="Undo2"
+          label="撤回到待唱顶部"
+          tone="warning"
           @click.stop="$emit('undo', element)"
-          class="action-btn undo-btn"
-          title="撤回到待唱顶部"
-        >
-          <Undo2 :size="15" aria-hidden="true" />
-        </button>
+        />
 
         <button @click="$emit('re-add', element)" class="re-add-btn">
-          <Plus :size="14" :stroke-width="2.5" aria-hidden="true" />
+          <Plus :size="18" :stroke-width="2" aria-hidden="true" />
           <span class="text-[10px] font-bold">再唱</span>
         </button>
       </div>
@@ -59,6 +48,7 @@
 <script setup lang="ts">
 import { BookmarkCheck, BookmarkPlus, Plus, Undo2 } from "@lucide/vue";
 import { computed, type PropType } from "vue";
+import SongCardAction from "@/features/room/SongCardAction.vue";
 import type { Song } from "@/types/song";
 
 const props = defineProps({
@@ -140,23 +130,6 @@ const processedHistory = computed(() => {
 
 .song-actions {
   @apply flex items-center;
-}
-
-.action-btn {
-  @apply p-2 transition-all;
-  color: #cbd5e1;
-}
-
-.is-fav {
-  @apply text-red-500;
-}
-
-.is-not-fav:hover {
-  @apply text-red-400;
-}
-
-.undo-btn:hover {
-  color: var(--brand-color);
 }
 
 .re-add-btn {

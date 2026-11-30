@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { SquarePen } from "@lucide/vue";
+import SongCardAction from "@/features/room/SongCardAction.vue";
 import type { Song } from "@/types/song";
 
 defineProps<{ song: Song | null }>();
@@ -36,16 +37,13 @@ const emit = defineEmits<{
           <div class="url-text truncate">{{ song?.url || "" }}</div>
         </div>
       </div>
-      <button
+      <SongCardAction
         v-if="song"
-        type="button"
-        class="current-song-edit"
-        title="编辑当前歌曲"
-        aria-label="编辑当前歌曲"
+        :icon="SquarePen"
+        class="current-song-edit shrink-0"
+        label="编辑当前歌曲"
         @click.stop="song && emit('edit', song)"
-      >
-        <SquarePen :size="18" aria-hidden="true" />
-      </button>
+      />
     </div>
   </div>
 </template>
@@ -68,14 +66,6 @@ const emit = defineEmits<{
   @apply border p-4 rounded-3xl flex items-center transition-all active:scale-95 cursor-pointer;
   background-color: var(--brand-color-lighter);
   border-color: var(--brand-color-light);
-}
-
-.current-song-edit {
-  @apply shrink-0 p-1.5 transition-all focus-visible:outline-2 focus-visible:outline-offset-2;
-  color: #cbd5e1;
-}
-.current-song-edit:hover {
-  color: var(--brand-color);
 }
 
 .now-playing-title {

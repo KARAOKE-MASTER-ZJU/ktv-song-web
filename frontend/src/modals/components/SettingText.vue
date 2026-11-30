@@ -106,7 +106,7 @@ const handleBlur = () => {
 }
 
 .setting-text-input {
-  @apply w-full rounded-xl px-3 py-1 outline-none shadow-sm border transition-all;
+  @apply w-full rounded-xl px-3 py-1 shadow-sm border transition-all;
   background-color: var(--st-input-bg);
   border-color: var(--st-input-border);
   color: var(--st-input-text);

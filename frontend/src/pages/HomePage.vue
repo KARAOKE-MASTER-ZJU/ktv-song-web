@@ -1,7 +1,7 @@
 <template>
   <div class="min-h-screen flex items-center justify-center p-4">
     <div
-      class="w-full max-w-sm bg-[#FEFEFC]/95 backdrop-blur-sm p-8 rounded-xl border-4 border-slate-100 shadow-2xl animate-pop"
+      class="w-full max-w-sm bg-(--brand-color-bg)/95 backdrop-blur-sm p-8 rounded-xl border-4 border-slate-100 shadow-2xl animate-pop"
     >
       <header class="text-center mb-8">
         <div class="inline-block relative">
@@ -12,9 +12,7 @@
           />
 
           <h1 class="text-3xl font-black text-slate-800 mb-1">karalive</h1>
-          <div
-            class="h-1 w-full bg-[var(--brand-color,#FE3C71)] rounded-full"
-          ></div>
+          <div class="h-1 w-full bg-(--brand-color) rounded-full"></div>
         </div>
         <p class="mt-4 text-slate-500 font-bold text-sm">输入房间号进入房间</p>
       </header>
@@ -24,7 +22,7 @@
           v-model.trim="roomInput"
           type="text"
           maxlength="10"
-          class="w-full px-6 py-5 bg-[#DDDDDB] rounded-xl text-center text-4xl font-bold tracking-widest text-slate-700 outline-none border-4 border-transparent focus:border-[#FE3C71]/20 transition-all placeholder:text-slate-300"
+          class="w-full px-6 py-5 bg-[#DDDDDB] rounded-xl text-center text-4xl font-bold tracking-widest text-slate-700 border-4 border-transparent focus:border-(--brand-color)/20 transition-all placeholder:text-slate-300"
           placeholder="88888"
           autofocus
           @keyup.enter="createRoom"
@@ -61,14 +59,14 @@
       <div class="mt-8 flex flex-col items-center gap-4">
         <RouterLink
           to="/history"
-          class="text-sm font-bold text-slate-500 hover:text-[#FE3C71] transition-colors"
+          class="text-sm font-bold text-slate-500 hover:text-(--brand-color) transition-colors"
           >历史房间记录 →</RouterLink
         >
         <div class="flex items-center gap-4">
           <a
             href="https://github.com/starfreedomx/ktv-song-web"
             target="_blank"
-            class="text-slate-400 hover:text-indigo-600 transition-colors flex items-center gap-1.5"
+            class="text-slate-400 hover:text-(--brand-color) transition-colors flex items-center gap-1.5"
           >
             <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
               <path

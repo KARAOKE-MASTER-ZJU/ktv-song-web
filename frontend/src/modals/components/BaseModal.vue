@@ -13,6 +13,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{ close: [] }>();
 const dialog = ref<HTMLDialogElement | null>(null);
+const returnFocus = new WeakMap<HTMLDialogElement, HTMLElement>();
 
 function requestClose() {
   if (props.dismissible) emit("close");
@@ -24,13 +25,24 @@ const { onBackdropPointerDown, onBackdropClick } =
 watch(
   dialog,
   (element) => {
-    if (element && !element.open) element.showModal();
+    if (!element || element.open) return;
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active !== document.body)
+      returnFocus.set(element, active);
+    element.showModal();
   },
   { flush: "post" },
 );
 
 function closeDialog(element: Element) {
-  if (element instanceof HTMLDialogElement) element.close();
+  if (!(element instanceof HTMLDialogElement)) return;
+  element.close();
+
+  // 退场动画后节点可能已移除，浏览器无法自行恢复焦点。
+  const opener = returnFocus.get(element);
+  returnFocus.delete(element);
+  if (opener?.isConnected && document.activeElement === document.body)
+    opener.focus({ preventScroll: true });
 }
 </script>
 

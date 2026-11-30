@@ -26,17 +26,17 @@ onUnmounted(() => window.removeEventListener("storage", reload));
 <template>
   <main class="min-h-screen p-4 sm:p-8">
     <div
-      class="max-w-2xl mx-auto bg-[#FEFEFC]/95 backdrop-blur-sm rounded-xl border-4 border-slate-100 shadow-2xl p-5 sm:p-8"
+      class="max-w-2xl mx-auto bg-(--brand-color-bg)/95 backdrop-blur-sm rounded-xl border-4 border-slate-100 shadow-2xl p-5 sm:p-8"
     >
       <RouterLink
         to="/"
-        class="text-sm font-bold text-slate-500 hover:text-[#FE3C71]"
+        class="text-sm font-bold text-slate-500 hover:text-(--brand-color)"
         >← 返回主页</RouterLink
       >
       <h1 class="text-2xl sm:text-3xl font-black text-slate-800 mt-5">
         历史房间记录
       </h1>
-      <div class="h-1 w-14 bg-[#FE3C71] rounded-full mt-3"></div>
+      <div class="h-1 w-14 bg-(--brand-color) rounded-full mt-3"></div>
       <p class="text-sm text-slate-500 mt-4">
         回到曾经加入的房间，查看历史歌单。
       </p>
@@ -47,7 +47,7 @@ onUnmounted(() => window.removeEventListener("storage", reload));
         </p>
         <RouterLink
           to="/history/transfer"
-          class="rounded-xl border-2 border-slate-100 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-500 hover:text-[#FE3C71] transition-colors"
+          class="rounded-xl border-2 border-slate-100 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-500 hover:text-(--brand-color) transition-colors"
           >导入 / 导出</RouterLink
         >
       </div>
@@ -68,11 +68,11 @@ onUnmounted(() => window.removeEventListener("storage", reload));
         <li v-for="room in rooms" :key="room.uuid">
           <RouterLink
             :to="{ name: 'RoomArchive', params: { uuid: room.uuid } }"
-            class="group flex items-center gap-3 p-4 rounded-xl border-2 border-slate-100 bg-white hover:border-[#FE3C71]/20 transition-colors"
+            class="group flex items-center gap-3 p-4 rounded-xl border-2 border-slate-100 bg-white hover:border-(--brand-color)/20 transition-colors"
           >
             <div class="min-w-0 flex-1">
               <p
-                class="font-bold text-slate-700 group-hover:text-[#FE3C71] break-all"
+                class="font-bold text-slate-700 group-hover:text-(--brand-color) break-all"
               >
                 房间 {{ room.roomId || "未知" }}
               </p>
@@ -85,7 +85,7 @@ onUnmounted(() => window.removeEventListener("storage", reload));
             </div>
             <span
               aria-hidden="true"
-              class="shrink-0 text-slate-400 group-hover:text-[#FE3C71]"
+              class="shrink-0 text-slate-400 group-hover:text-(--brand-color)"
               >→</span
             >
           </RouterLink>

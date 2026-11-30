@@ -37,7 +37,7 @@
               )
             "
             @keyup.enter="$emit('search')"
-            class="modal-search-input flex-1 px-4 py-3 rounded-2xl outline-none border-2 border-transparent transition text-sm"
+            class="modal-search-input flex-1 px-4 py-3 rounded-2xl border-2 border-transparent transition text-sm"
             placeholder="输入歌名或歌曲关键词"
           />
           <button

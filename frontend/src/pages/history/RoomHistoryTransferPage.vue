@@ -133,17 +133,17 @@ async function copyRooms() {
 <template>
   <main class="min-h-screen p-4 sm:p-8">
     <div
-      class="max-w-2xl mx-auto bg-[#FEFEFC]/95 backdrop-blur-sm rounded-xl border-4 border-slate-100 shadow-2xl p-5 sm:p-8"
+      class="max-w-2xl mx-auto bg-(--brand-color-bg)/95 backdrop-blur-sm rounded-xl border-4 border-slate-100 shadow-2xl p-5 sm:p-8"
     >
       <RouterLink
         to="/history"
-        class="text-sm font-bold text-slate-500 hover:text-[#FE3C71]"
+        class="text-sm font-bold text-slate-500 hover:text-(--brand-color)"
         >← 返回历史房间</RouterLink
       >
       <h1 class="text-2xl sm:text-3xl font-black text-slate-800 mt-5">
         导入 / 导出房间
       </h1>
-      <div class="h-1 w-14 bg-[#FE3C71] rounded-full mt-3"></div>
+      <div class="h-1 w-14 bg-(--brand-color) rounded-full mt-3"></div>
       <p class="text-sm text-slate-500 mt-4">
         通过 UUID 导入房间，或导出所选记录，在其他设备继续查看。
       </p>
@@ -158,7 +158,7 @@ async function copyRooms() {
           :disabled="busy"
           rows="3"
           placeholder="粘贴 UUID，多个可用换行或逗号分隔"
-          class="w-full min-w-0 resize-y p-4 bg-[#DDDDDB] rounded-xl text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#FE3C71]/30"
+          class="w-full min-w-0 resize-y p-4 bg-[#DDDDDB] rounded-xl text-sm text-slate-700 focus:ring-2 focus:ring-(--brand-color)/30"
         ></textarea>
         <ComfirmButton
           class="px-4 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -185,7 +185,7 @@ async function copyRooms() {
             type="checkbox"
             :checked="allSelected"
             :disabled="!rooms.length"
-            class="accent-[#FE3C71] w-4 h-4"
+            class="accent-(--brand-color) w-4 h-4"
             @change="
               selected = ($event.target as HTMLInputElement).checked
                 ? rooms.map((room) => room.uuid)
@@ -228,14 +228,14 @@ async function copyRooms() {
             type="checkbox"
             :value="room.uuid"
             :aria-label="`选择房间 ${room.roomId || room.uuid}`"
-            class="w-4 h-4 shrink-0 accent-[#FE3C71]"
+            class="w-4 h-4 shrink-0 accent-(--brand-color)"
           />
           <RouterLink
             :to="{ name: 'RoomArchive', params: { uuid: room.uuid } }"
             class="min-w-0 flex-1 group"
           >
             <p
-              class="font-bold text-slate-700 group-hover:text-[#FE3C71] break-all"
+              class="font-bold text-slate-700 group-hover:text-(--brand-color) break-all"
             >
               房间 {{ room.roomId || "未知" }} <span class="text-sm">→</span>
             </p>

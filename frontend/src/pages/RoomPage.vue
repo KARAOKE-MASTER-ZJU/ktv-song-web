@@ -425,27 +425,6 @@ const markRoomNotFound = session.bindSync({
     ></div>
   </div>
 </template>
-<style>
-:root {
-  /* 核心色：FF3377 */
-  --brand-color: #ff3377;
-  --brand-color-rgb: 255, 51, 119;
-  --brand-color-dark: #e62e6b;
-  --brand-color-light: #ffd6e4;
-  --brand-color-lighter: #fff5fa;
-  --brand-color-bg: #fefefc;
-  --brand-color-bd: #fefefc;
-
-  /* 基础辅助色 */
-  --text-main: #334155;
-  --text-sub: #94a3b8;
-  --border-base: #e2e8f0;
-  --bg-light: #fefefc;
-
-  --danger-color: #ef4444;
-  --danger-bg: #fef2f2;
-}
-</style>
 <style scoped>
 @reference "tailwindcss";
 

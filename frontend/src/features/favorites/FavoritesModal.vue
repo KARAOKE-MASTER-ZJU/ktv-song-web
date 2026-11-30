@@ -183,7 +183,7 @@ const { onBackdropPointerDown, onBackdropClick } = useBackdropClose(() =>
 }
 
 .search-input {
-  @apply w-full px-4 py-2 rounded-xl text-sm outline-none border transition-all;
+  @apply w-full px-4 py-2 rounded-xl text-sm border transition-all;
   background-color: #f8fafc;
   border-color: var(--border-base);
   color: var(--text-main);

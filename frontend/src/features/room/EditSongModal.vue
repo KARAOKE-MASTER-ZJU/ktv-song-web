@@ -123,7 +123,7 @@ const handleSave = () => {
 
 .modal-input {
   /* 输入框样式 */
-  @apply w-full px-4 py-3 rounded-xl outline-none transition-all border-2 border-transparent;
+  @apply w-full px-4 py-3 rounded-xl transition-all border-2 border-transparent;
   background-color: #f8fafc; /* 对齐偏淡的底色 */
   color: var(--text-main);
 }

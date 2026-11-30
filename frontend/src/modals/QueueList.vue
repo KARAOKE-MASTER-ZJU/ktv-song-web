@@ -43,45 +43,29 @@
           </div>
 
           <div class="song-actions">
-            <button
+            <SongCardAction
+              :icon="isFavorited(element) ? BookmarkCheck : BookmarkPlus"
+              :pressed="isFavorited(element)"
+              label="收藏"
               @click.stop="$emit('toggle-favorite', element)"
-              :class="[
-                'action-btn',
-                isFavorited(element) ? 'is-fav' : 'is-not-fav',
-              ]"
-              title="收藏"
-              :aria-pressed="isFavorited(element)"
-            >
-              <BookmarkCheck
-                v-if="isFavorited(element)"
-                v-bind="actionIconProps"
-              />
-              <BookmarkPlus v-else v-bind="actionIconProps" />
-            </button>
-
-            <button
+            />
+            <SongCardAction
+              :icon="ArrowUpToLine"
+              label="置顶"
+              tone="warning"
               @click.stop="$emit('move-top', element)"
-              class="action-btn top-btn"
-              title="置顶"
-            >
-              <ArrowUpToLine v-bind="actionIconProps" />
-            </button>
-
-            <button
+            />
+            <SongCardAction
+              :icon="SquarePen"
+              label="编辑"
               @click.stop="$emit('edit', element)"
-              class="action-btn edit-btn"
-              title="编辑"
-            >
-              <SquarePen v-bind="actionIconProps" />
-            </button>
-
-            <button
+            />
+            <SongCardAction
+              :icon="Trash"
+              label="删除"
+              tone="danger"
               @click.stop="$emit('remove', element)"
-              class="action-btn delete-btn"
-              title="删除"
-            >
-              <Trash v-bind="actionIconProps" />
-            </button>
+            />
           </div>
         </div>
       </template>
@@ -102,13 +86,8 @@ import {
 } from "@lucide/vue";
 import type { PropType } from "vue";
 import draggable from "vuedraggable";
+import SongCardAction from "@/features/room/SongCardAction.vue";
 import type { QueueDragChange, QueueItem, Song } from "@/types/song";
-
-const actionIconProps = {
-  size: 18,
-  strokeWidth: 2,
-  "aria-hidden": "true",
-} as const;
 
 defineProps({
   active: Boolean,
@@ -149,7 +128,6 @@ defineEmits<{
   --tag-text: #94a3b8;
 
   --drag-handle-color: #cbd5e1;
-  --btn-idle: #cbd5e1;
 }
 
 .song-card {
@@ -214,27 +192,6 @@ defineEmits<{
 
 .song-actions {
   @apply flex items-center;
-}
-
-.action-btn {
-  @apply p-1.5 transition-all;
-  color: var(--btn-idle);
-}
-
-.is-fav {
-  @apply text-red-500;
-}
-.is-not-fav:hover {
-  @apply text-red-400;
-}
-.top-btn:hover {
-  @apply text-orange-500;
-}
-.edit-btn:hover {
-  color: var(--brand-color);
-}
-.delete-btn:hover {
-  @apply text-red-500;
 }
 
 .empty-state {

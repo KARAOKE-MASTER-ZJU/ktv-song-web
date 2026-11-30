@@ -130,7 +130,7 @@ const openHelp = () => {
           type="button"
           aria-label="设置"
           @click="emit('open-settings')"
-          class="p-2 bg-white rounded-xl shadow-sm border border-slate-200 text-slate-500 hover:text-indigo-600 transition"
+          class="btn-icon"
         >
           <Settings :size="20" aria-hidden="true" />
         </button>

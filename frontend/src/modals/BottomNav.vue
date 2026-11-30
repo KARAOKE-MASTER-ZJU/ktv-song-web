@@ -72,9 +72,4 @@ defineEmits<{ "update:modelValue": [page: RoomPage] }>();
   z-index: 1;
   color: var(--brand-color);
 }
-
-.nav-btn:focus-visible {
-  outline: 2px solid var(--brand-color);
-  outline-offset: 2px;
-}
 </style>

@@ -117,7 +117,7 @@ const handleSave = () => {
 
 /* === 输入框 === */
 .nickname-input {
-  @apply w-full px-6 py-4 rounded-2xl outline-none text-center text-lg font-bold transition-all border-2 border-transparent;
+  @apply w-full px-6 py-4 rounded-2xl text-center text-lg font-bold transition-all border-2 border-transparent;
   background-color: #f8fafc;
   color: var(--text-main);
 }

@@ -32,7 +32,7 @@
                 )
               "
               @keyup.enter="$emit('search')"
-              class="modal-search-input flex-1 px-4 py-3 rounded-2xl outline-none border-2 border-transparent transition text-sm"
+              class="modal-search-input flex-1 px-4 py-3 rounded-2xl border-2 border-transparent transition text-sm"
               placeholder="输入歌名或歌曲关键词"
             />
             <button
@@ -168,7 +168,7 @@ const onAutoInput = (event: Event) => {
 }
 
 .modal-textarea {
-  @apply w-full px-4 py-3 rounded-2xl outline-none border-2 border-transparent transition text-sm h-24 resize-none;
+  @apply w-full px-4 py-3 rounded-2xl border-2 border-transparent transition text-sm h-24 resize-none;
   background-color: var(--brand-color-bg);
 }
 
@@ -177,7 +177,7 @@ const onAutoInput = (event: Event) => {
 }
 
 .modal-input {
-  @apply w-full px-4 py-3 bg-slate-50 rounded-xl outline-none transition text-sm;
+  @apply w-full px-4 py-3 bg-slate-50 rounded-xl transition text-sm;
 }
 
 .modal-input:focus {

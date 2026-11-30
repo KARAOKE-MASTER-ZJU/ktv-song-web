@@ -109,9 +109,4 @@ defineEmits<{
   border-radius: 50%;
   padding: 0;
 }
-
-button:focus-visible {
-  outline: 2px solid var(--brand-color);
-  outline-offset: 3px;
-}
 </style>

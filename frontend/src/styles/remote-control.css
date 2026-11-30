@@ -179,10 +179,6 @@
   font-weight: 700;
   cursor: pointer;
 }
-.remote-app-dialog button:focus-visible {
-  outline: 2px solid var(--brand-color);
-  outline-offset: 3px;
-}
 .remote-page select {
   appearance: none;
   border: 0;
@@ -470,13 +466,6 @@
   width: 16px;
   height: 16px;
 }
-.remote-page button:focus-visible,
-.remote-page select:focus-visible,
-.remote-range:focus-visible {
-  outline: 2px solid var(--brand-color);
-  outline-offset: 3px;
-}
-
 @media (max-width: 360px) {
   .remote-page {
     padding-inline: 12px;
