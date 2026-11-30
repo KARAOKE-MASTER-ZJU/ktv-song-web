@@ -1,11 +1,10 @@
 export interface RoomSettings {
   nickname: string;
   jumpMode: "web" | "app";
-  autoJump: boolean;
+  skipJumpConfirmation: boolean;
   hostMode: boolean;
   wsMode: boolean;
   bilibiliInstrumentalWarning: boolean;
-  autoPlay?: boolean;
 }
 
 export type CreateRoomResponse =

@@ -29,10 +29,10 @@
             />
 
             <SettingSwitch
-              title="自动播放"
-              description="开启后将自动循环播放待唱列表"
-              :model-value="draft.autoPlay"
-              @update:model-value="(val) => (draft.autoPlay = val)"
+              title="直接跳转"
+              description="开启后，点击歌曲链接会跳过确认"
+              :model-value="draft.skipJumpConfirmation"
+              @update:model-value="(val) => (draft.skipJumpConfirmation = val)"
             />
 
             <SettingSwitch

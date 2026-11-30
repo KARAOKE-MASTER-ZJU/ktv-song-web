@@ -17,8 +17,7 @@ export function useRoomSettings() {
       ((localStorage.getItem("ktv_jump_mode") as
         RoomSettings["jumpMode"] | null) ||
         "web"),
-    autoJump:
-      localData.autoJump ?? localStorage.getItem("ktv_auto_jump") === "true",
+    skipJumpConfirmation: localData.skipJumpConfirmation ?? false,
     hostMode:
       localData.hostMode ?? localStorage.getItem("ktv_host_mode") === "true",
     wsMode: localData.wsMode ?? localStorage.getItem("ktv_ws_mode") !== "false",

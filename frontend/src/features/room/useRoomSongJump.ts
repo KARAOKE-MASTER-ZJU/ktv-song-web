@@ -5,7 +5,7 @@ import type { Song, SongDraft } from "@/types/song";
 
 type SongJumpSettings = Pick<
   RoomSettings,
-  "hostMode" | "autoJump" | "jumpMode"
+  "hostMode" | "skipJumpConfirmation" | "jumpMode"
 >;
 
 export function useRoomSongJump(
@@ -24,7 +24,7 @@ export function useRoomSongJump(
         : `https://${url}`;
       jumpSongTitle.value = song.title;
 
-      if (settings.value.autoJump) {
+      if (settings.value.skipJumpConfirmation) {
         confirmJump();
       }
     }
