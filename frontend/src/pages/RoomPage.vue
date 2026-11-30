@@ -6,7 +6,8 @@ import SettingsModal from "@/modals/SettingsModal.vue";
 import JumpConfirmModal from "@/modals/JumpConfirmModal.vue";
 import DeleteConfirmModal from "@/modals/DeleteConfirmModal.vue";
 import EditSongModal from "@/modals/EditSongModal.vue";
-import AddSongModal from "@/modals/AddSongModal.vue";
+import AddSongModal from "@/features/song-picker/AddSongModal.vue";
+import { useManualSongEntry } from "@/features/song-picker/useManualSongEntry";
 import BilibiliSearchModal from "@/modals/BilibiliSearchModal.vue";
 import NicknameModal from "@/modals/NicknameModal.vue";
 import BottomNav from "@/modals/BottomNav.vue";
@@ -20,7 +21,6 @@ import FavoritesModal from "@/features/favorites/FavoritesModal.vue";
 import { useFavorites } from "@/features/favorites/useFavorites";
 import {
   executeJump,
-  handleAutoRecognize,
   parseBilibiliShortLink,
 } from "@/features/bilibili/bilibiliLinks";
 import PlaylistControlSection from "@/features/room/PlaylistControlSection.vue";
@@ -105,12 +105,10 @@ const deletingSong = ref<QueueItem | null>(null);
 const editingSong = ref<EditableSong | null>(null);
 const isEditingCurrentSong = ref(false);
 const savingEdit = ref(false);
-const isAddingToFavorites = ref(false);
 const showFavoritesModal = ref(false);
 const showNicknameModal = ref(false);
 const showShuffleConfirm = ref(false);
 const showSettings = ref(false);
-const showAddModal = ref(false);
 const showBiliSearchModal = ref(false);
 const roomNotFound = ref(false);
 const createRoomLoading = ref(false);
@@ -155,10 +153,8 @@ const currentSync = ref<RoomSyncStatus>("WS_CONNECTING");
 const editForm = ref<SongDraft>({ title: "", url: "" });
 const tempNickname = ref<string | null>("");
 // const fileInput = ref(null);
-const form = ref<SongDraft>({ title: "", url: "" });
 const pendingJumpUrl = ref<string | null>(null); // 存储待跳转的 URL
 const jumpSongTitle = ref(""); // 存储待跳转的歌曲标题
-const autoInput = ref("");
 const isRefreshing = ref(false);
 
 const {
@@ -230,13 +226,20 @@ watch(
   (newVal) => localStorage.setItem("ktv_config", JSON.stringify(newVal)),
   { deep: true },
 );
-watch(showAddModal, (visible) => {
-  if (!visible) {
-    resetBilibiliSearch({ clearLoading: true });
-    autoInput.value = "";
-    form.value = { title: "", url: "" };
-    isAddingToFavorites.value = false;
-  }
+const {
+  open: showAddModal,
+  isAddingToFavorites,
+  autoInput,
+  draft: form,
+  recognize: recognizeSongShare,
+  reset: resetSongEntry,
+  submit: submitSongEntry,
+} = useManualSongEntry({
+  enqueue: (draft) => enqueueSong(draft),
+  addFavorite: addFavoriteFromDraft,
+  showToast,
+  onReset: (reason) =>
+    resetBilibiliSearch({ clearLoading: reason === "close" }),
 });
 
 const playlist = useRoomPlaylist({
@@ -300,56 +303,11 @@ watch(
   },
 );
 
-const addFavoriteToQueue = async (fav: FavoriteSong) => {
-  await reAdd({
-    title: fav.title,
-    url: fav.url,
-  });
-};
-
-const handleAdd = async () => {
-  if (!form.value.title || !form.value.url) return;
-  if (isAddingToFavorites.value) {
-    const { title, url } = form.value;
-    resetAddSongState();
-    try {
-      const added = await addFavoriteFromDraft({ title, url });
-      showToast(added ? "收藏成功" : "已在收藏中", "success");
-    } catch (e) {
-      console.error("Add Favorite Error:", e);
-      showToast("收藏失败，请重试");
-    }
-  } else {
-    await add();
-  }
-};
-
-const reAdd = async (song: SongDraft) => {
-  form.value.title = song.title;
-  form.value.url = song.url;
-  await handleAdd();
-};
-
-const add = async () => {
-  await enqueueSong({
-    title: form.value.title,
-    url: form.value.url,
-  });
-};
-
 const enqueueSong = (draft: SongDraft) =>
   playlist.enqueueSong(draft, cfg.value.nickname, () => {
     showBiliSearchModal.value = false;
-    resetAddSongState();
+    resetSongEntry();
   });
-
-const resetAddSongState = () => {
-  showAddModal.value = false;
-  isAddingToFavorites.value = false;
-  autoInput.value = "";
-  form.value = { title: "", url: "" };
-  resetBilibiliSearch();
-};
 
 // 点击垃圾桶图标，仅记录要删除的对象并显示弹窗
 const remove = (songObj: QueueItem) => {
@@ -654,7 +612,7 @@ onUnmounted(() => {
       @edit="startEdit"
       @remove="remove"
       @undo="undoSung"
-      @re-add="reAdd"
+      @re-add="enqueueSong"
       @refresh="handleRefresh"
       @add="showAddModal = true"
       @prev="prevSong"
@@ -702,9 +660,9 @@ onUnmounted(() => {
       v-model:autoInput="autoInput"
       v-model:form="form"
       :search-loading="biliSearchLoading"
-      @auto-recognize="handleAutoRecognize($event, form)"
+      @auto-recognize="recognizeSongShare"
       @search="searchBilibiliSongs"
-      @submit="handleAdd"
+      @submit="submitSongEntry"
     />
 
     <BilibiliSearchModal
@@ -742,7 +700,7 @@ onUnmounted(() => {
       "
       @edit="startEdit"
       @remove="toggleFavorite"
-      @enqueue="addFavoriteToQueue"
+      @enqueue="enqueueSong"
       @export="exportFavorites"
       @import="importFavorites"
       @go-to="goToLink"
