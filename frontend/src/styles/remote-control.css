@@ -415,32 +415,6 @@
   align-items: stretch;
   gap: 8px;
 }
-.remote-switch {
-  display: flex;
-  align-items: center;
-  width: 48px;
-  height: 28px;
-  padding: 4px;
-  border: 0;
-  border-radius: 20px;
-  background: var(--border-base);
-  cursor: pointer;
-  transition: background-color 150ms;
-}
-.remote-switch.is-active {
-  background: var(--brand-color);
-}
-.remote-switch-thumb {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: white;
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.08);
-  transition: transform 150ms;
-}
-.remote-switch.is-active .remote-switch-thumb {
-  transform: translateX(20px);
-}
 .remote-quality-select {
   position: relative;
   width: 100%;
@@ -472,11 +446,5 @@
   }
   .remote-volume-controls {
     gap: 12px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .remote-switch,
-  .remote-switch-thumb {
-    transition: none;
   }
 }

@@ -198,36 +198,4 @@ const onAutoInput = (event: Event) => {
 .modal-search-btn:hover {
   background-color: var(--brand-color-dark);
 }
-
-.modal-tag {
-  background-color: var(--brand-color-light);
-  color: var(--brand-color);
-}
-
-.modal-primary-btn {
-  background-color: var(--brand-color);
-}
-.modal-primary-btn:hover {
-  background-color: var(--brand-color-dark);
-}
-
-.modal-secondary-btn {
-  border-color: var(--brand-color-light);
-}
-.modal-secondary-btn:hover {
-  border-color: var(--brand-color-light);
-  color: var(--brand-color);
-  background-color: var(--brand-color-bg);
-}
-
-.modal-part-btn {
-  border-color: var(--brand-color-light);
-}
-.modal-part-btn:hover {
-  border-color: var(--brand-color-light);
-  background-color: var(--brand-color-bg);
-}
-.modal-part-index {
-  color: var(--brand-color);
-}
 </style>
