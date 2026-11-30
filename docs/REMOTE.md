@@ -15,10 +15,10 @@
 
 ## 2. 通道
 
-| 角色 | 接入 | 身份 |
-| --- | --- | --- |
+| 角色   | 接入                                      | 身份                  |
+| ------ | ----------------------------------------- | --------------------- |
 | 执行端 | WS `/api/ws?roomId=…`，连接后发送注册消息 | `appId` + `sessionId` |
-| 控制端 | WS `/api/ws?roomId=…`，不注册 | 无 |
+| 控制端 | WS `/api/ws?roomId=…`，不注册             | 无                    |
 
 歌单同步消息（`UPDATE`）对所有连接照常推送，与是否注册无关。
 
@@ -29,22 +29,32 @@
 执行端在同一条连接上发送：
 
 ```json
-{"v":1,"type":"remote:register","appId":"phone-abc","name":"客厅手机",
- "target":{"name":"客厅电视","mode":"dlna"}}
+{
+  "v": 1,
+  "type": "remote:register",
+  "appId": "phone-abc",
+  "name": "客厅手机",
+  "target": { "name": "客厅电视", "mode": "dlna" }
+}
 ```
 
 成功：
 
 ```json
-{"v":1,"type":"remote:registered","appId":"phone-abc","sessionId":"6f1c1b8e-0d1a-4f0e-9a5e-2f5c9c3a1b77"}
+{
+  "v": 1,
+  "type": "remote:registered",
+  "appId": "phone-abc",
+  "sessionId": "6f1c1b8e-0d1a-4f0e-9a5e-2f5c9c3a1b77"
+}
 ```
 
-| 字段 | 约束 |
-| --- | --- |
-| `appId` | 安装标识，`[a-zA-Z0-9_-]{1,128}`，与房间存档 UUID 无关 |
-| `name` | 去首尾空白后 1–80 字符 |
-| `target.name` | 去首尾空白后 1–80 字符 |
-| `target.mode` | `dlna`、`bilibili` 或 `local` |
+| 字段          | 约束                                                   |
+| ------------- | ------------------------------------------------------ |
+| `appId`       | 安装标识，`[a-zA-Z0-9_-]{1,128}`，与房间存档 UUID 无关 |
+| `name`        | 去首尾空白后 1–80 字符                                 |
+| `target.name` | 去首尾空白后 1–80 字符                                 |
+| `target.mode` | `dlna`、`bilibili` 或 `local`                          |
 
 `target.mode` 表示当前播放输出：`dlna` 为 DLNA 投屏，`bilibili` 为小电视投屏，`local` 为本机播放。输出切换后由执行端重新注册。
 
@@ -57,30 +67,35 @@
 注册失败返回错误，连接保持，更正后可重发：
 
 ```json
-{"v":1,"type":"remote:error","code":"INVALID_REGISTER","msg":"注册信息无效"}
+{
+  "v": 1,
+  "type": "remote:error",
+  "code": "INVALID_REGISTER",
+  "msg": "注册信息无效"
+}
 ```
 
-| code | 含义 |
-| --- | --- |
-| `INVALID_MESSAGE` | 非 JSON、二进制消息或超过 16 KiB |
-| `INVALID_REGISTER` | 注册字段不合法 |
-| `ALREADY_REGISTERED` | 同一连接重复注册 |
-| `NOT_REGISTERED` | 执行端未注册就上报状态 |
-| `ROOM_NOT_FOUND` | 房间不存在 |
-| `SERVICE_UNAVAILABLE` | 服务端异常 |
+| code                  | 含义                             |
+| --------------------- | -------------------------------- |
+| `INVALID_MESSAGE`     | 非 JSON、二进制消息或超过 16 KiB |
+| `INVALID_REGISTER`    | 注册字段不合法                   |
+| `ALREADY_REGISTERED`  | 同一连接重复注册                 |
+| `NOT_REGISTERED`      | 执行端未注册就上报状态           |
+| `ROOM_NOT_FOUND`      | 房间不存在                       |
+| `SERVICE_UNAVAILABLE` | 服务端异常                       |
 
 ### 注销
 
 执行端关闭网页遥控时，在原连接发送：
 
 ```json
-{"v":1,"type":"remote:unregister"}
+{ "v": 1, "type": "remote:unregister" }
 ```
 
 服务端移除该连接的执行端身份和播放快照，广播 `remote:apps`，并回复：
 
 ```json
-{"v":1,"type":"remote:unregistered"}
+{ "v": 1, "type": "remote:unregistered" }
 ```
 
 注销只作用于发送消息的连接，无需传 `appId` 或 `sessionId`。未注册或已注销时重复发送仍返回成功。尚未完成的注册也会取消，异步房间校验完成后不再登记该次注册。
@@ -94,34 +109,39 @@
 执行端在任一字段变化时上报，无变化时每 5 秒补一次采样；连接建立后立即上报一帧：
 
 ```json
-{"v":1,"type":"remote:playback","playback":{
-  "seq":42,
-  "position":128.4,
-  "duration":240,
-  "volume":40,
-  "isPlaying":true,
-  "qualities":[
-    {"qn":80,"format":"dash","label":"1080P高清","now":true},
-    {"qn":64,"format":"dash","label":"720P准高清"}
-  ],
-  "capabilities":{"absoluteVolume":true,"seek":true,"quality":true}}}
+{
+  "v": 1,
+  "type": "remote:playback",
+  "playback": {
+    "seq": 42,
+    "position": 128.4,
+    "duration": 240,
+    "volume": 40,
+    "isPlaying": true,
+    "qualities": [
+      { "qn": 80, "format": "dash", "label": "1080P高清", "now": true },
+      { "qn": 64, "format": "dash", "label": "720P准高清" }
+    ],
+    "capabilities": { "absoluteVolume": true, "seek": true, "quality": true }
+  }
+}
 ```
 
-| 字段 | 类型 | 语义 |
-| --- | --- | --- |
-| `seq` | number | 执行端递增；接收方丢弃小于当前值的快照 |
-| `position` | number \| null | 播放位置（秒） |
-| `duration` | number \| null | 总时长（秒） |
-| `volume` | number \| null | 0–100；`null` 表示无绝对音量 |
-| `isPlaying` | boolean | 正在播放 |
-| `qualities` | array | 当前可用档位，随歌曲变化；查询失败时为空数组 |
-| `qualities[].qn` | number | 档位值 |
-| `qualities[].format` | string \| 缺失 | 媒体格式，B 站模式省略 |
-| `qualities[].label` | string | 显示名称 |
-| `qualities[].now` | boolean | 当前档位；至多一条为 `true`，档位未知时不出现 |
-| `capabilities.absoluteVolume` | boolean | 支持绝对音量 |
-| `capabilities.seek` | boolean | 支持拖动进度 |
-| `capabilities.quality` | boolean | 支持切换档位 |
+| 字段                          | 类型           | 语义                                          |
+| ----------------------------- | -------------- | --------------------------------------------- |
+| `seq`                         | number         | 执行端递增；接收方丢弃小于当前值的快照        |
+| `position`                    | number \| null | 播放位置（秒）                                |
+| `duration`                    | number \| null | 总时长（秒）                                  |
+| `volume`                      | number \| null | 0–100；`null` 表示无绝对音量                  |
+| `isPlaying`                   | boolean        | 正在播放                                      |
+| `qualities`                   | array          | 当前可用档位，随歌曲变化；查询失败时为空数组  |
+| `qualities[].qn`              | number         | 档位值                                        |
+| `qualities[].format`          | string \| 缺失 | 媒体格式，B 站模式省略                        |
+| `qualities[].label`           | string         | 显示名称                                      |
+| `qualities[].now`             | boolean        | 当前档位；至多一条为 `true`，档位未知时不出现 |
+| `capabilities.absoluteVolume` | boolean        | 支持绝对音量                                  |
+| `capabilities.seek`           | boolean        | 支持拖动进度                                  |
+| `capabilities.quality`        | boolean        | 支持切换档位                                  |
 
 服务端收到后补充 `receivedAt`（毫秒时间戳），保存为该执行端的最新快照。
 
@@ -140,18 +160,29 @@
 服务端向房间内所有连接推送 `remote:state`，负载为执行端标识与完整快照：
 
 ```json
-{"v":1,"type":"remote:state","appId":"phone-abc","playback":{
-  "seq":42,"receivedAt":1762759200123,
-  "position":128.4,"duration":240,"volume":40,"isPlaying":true,
-  "qualities":[{"qn":80,"format":"dash","label":"1080P高清","now":true}],
-  "capabilities":{"absoluteVolume":true,"seek":true,"quality":true}
-}}
+{
+  "v": 1,
+  "type": "remote:state",
+  "appId": "phone-abc",
+  "playback": {
+    "seq": 42,
+    "receivedAt": 1762759200123,
+    "position": 128.4,
+    "duration": 240,
+    "volume": 40,
+    "isPlaying": true,
+    "qualities": [
+      { "qn": 80, "format": "dash", "label": "1080P高清", "now": true }
+    ],
+    "capabilities": { "absoluteVolume": true, "seek": true, "quality": true }
+  }
+}
 ```
 
 执行端注册或离线时推送 `remote:apps`，无负载：
 
 ```json
-{"v":1,"type":"remote:apps"}
+{ "v": 1, "type": "remote:apps" }
 ```
 
 ### 5.2 HTTP 查询
@@ -161,45 +192,68 @@ GET /api/remote/state?roomId=…
 ```
 
 ```json
-{"success":true,"apps":[{
-  "appId":"phone-abc","sessionId":"6f1c1b8e-0d1a-4f0e-9a5e-2f5c9c3a1b77","name":"客厅手机",
-  "target":{"name":"客厅电视","mode":"dlna"},
-  "playback":{
-    "seq":42,"receivedAt":1762759200123,
-    "position":128.4,"duration":240,"volume":40,"isPlaying":true,
-    "qualities":[{"qn":80,"format":"dash","label":"1080P高清","now":true}],
-    "capabilities":{"absoluteVolume":true,"seek":true,"quality":true}
-  }
-}]}
+{
+  "success": true,
+  "apps": [
+    {
+      "appId": "phone-abc",
+      "sessionId": "6f1c1b8e-0d1a-4f0e-9a5e-2f5c9c3a1b77",
+      "name": "客厅手机",
+      "target": { "name": "客厅电视", "mode": "dlna" },
+      "playback": {
+        "seq": 42,
+        "receivedAt": 1762759200123,
+        "position": 128.4,
+        "duration": 240,
+        "volume": 40,
+        "isPlaying": true,
+        "qualities": [
+          { "qn": 80, "format": "dash", "label": "1080P高清", "now": true }
+        ],
+        "capabilities": {
+          "absoluteVolume": true,
+          "seek": true,
+          "quality": true
+        }
+      }
+    }
+  ]
+}
 ```
 
 无在线执行端时 `apps` 为空数组；房间号非法返回 400，房间不存在返回 404。响应禁用缓存。
 
 ### 5.3 使用时机
 
-| 场景 | 方式 |
-| --- | --- |
-| 控制端已连接 WS | 收到 `remote:state` 直接更新 |
-| 首屏、WS 重连 | `GET /api/remote/state` |
-| 控制端未连接 WS | 每 5 秒 `GET /api/remote/state` |
-| 执行端上线下线 | 收到 `remote:apps` 后 `GET /api/remote/state` |
+| 场景            | 方式                                          |
+| --------------- | --------------------------------------------- |
+| 控制端已连接 WS | 收到 `remote:state` 直接更新                  |
+| 首屏、WS 重连   | `GET /api/remote/state`                       |
+| 控制端未连接 WS | 每 5 秒 `GET /api/remote/state`               |
+| 执行端上线下线  | 收到 `remote:apps` 后 `GET /api/remote/state` |
 
 ## 6. 命令
 
 ### 6.1 字段
 
-| 字段 | 类型 | 说明 |
-| --- | --- | --- |
-| `appId` | string | 目标执行端 |
-| `sessionId` | string | 目标执行端的会话标识 |
-| `command` | string | 见 6.4 |
-| `payload` | object | 见 6.4，无参数时缺省或为空对象 |
+| 字段        | 类型   | 说明                           |
+| ----------- | ------ | ------------------------------ |
+| `appId`     | string | 目标执行端                     |
+| `sessionId` | string | 目标执行端的会话标识           |
+| `command`   | string | 见 6.4                         |
+| `payload`   | object | 见 6.4，无参数时缺省或为空对象 |
 
 ### 6.2 WS 承载
 
 ```json
-{"v":1,"type":"remote:command","appId":"phone-abc","sessionId":"6f1c1b8e-0d1a-4f0e-9a5e-2f5c9c3a1b77",
- "command":"seek","payload":{"seconds":128}}
+{
+  "v": 1,
+  "type": "remote:command",
+  "appId": "phone-abc",
+  "sessionId": "6f1c1b8e-0d1a-4f0e-9a5e-2f5c9c3a1b77",
+  "command": "seek",
+  "payload": { "seconds": 128 }
+}
 ```
 
 ### 6.3 HTTP 承载
@@ -209,34 +263,38 @@ POST /api/remote/command?roomId=…
 ```
 
 ```json
-{"appId":"phone-abc","sessionId":"6f1c1b8e-0d1a-4f0e-9a5e-2f5c9c3a1b77",
- "command":"seek","payload":{"seconds":128}}
+{
+  "appId": "phone-abc",
+  "sessionId": "6f1c1b8e-0d1a-4f0e-9a5e-2f5c9c3a1b77",
+  "command": "seek",
+  "payload": { "seconds": 128 }
+}
 ```
 
 受理后返回：
 
 ```json
-{"success":true}
+{ "success": true }
 ```
 
-| 状态码 | 条件 |
-| --- | --- |
-| 200 | 已转发 |
-| 400 | 命令、payload 或房间号不合法 |
-| 404 | 房间不存在 |
-| 409 | 执行端不在线或 `sessionId` 不匹配 |
+| 状态码 | 条件                              |
+| ------ | --------------------------------- |
+| 200    | 已转发                            |
+| 400    | 命令、payload 或房间号不合法      |
+| 404    | 房间不存在                        |
+| 409    | 执行端不在线或 `sessionId` 不匹配 |
 
 ### 6.4 命令全集
 
-| 命令 | payload | 说明 |
-| --- | --- | --- |
-| `play` | 无 | 继续播放 |
-| `pause` | 无 | 暂停 |
-| `seek` | `{"seconds": number}` | 跳到指定秒数，`seconds >= 0` |
-| `setQuality` | `{"qn": number, "format"?: string}` | 切换档位，`format` 原样取自 `qualities` |
-| `setVolume` | `{"volume": number}` | 绝对音量，0–100 |
-| `changeVolume` | `{"increase": boolean}` | 相对音量，`true` 增大 |
-| `recast` | 无 | 从头重新投屏当前歌曲 |
+| 命令           | payload                             | 说明                                    |
+| -------------- | ----------------------------------- | --------------------------------------- |
+| `play`         | 无                                  | 继续播放                                |
+| `pause`        | 无                                  | 暂停                                    |
+| `seek`         | `{"seconds": number}`               | 跳到指定秒数，`seconds >= 0`            |
+| `setQuality`   | `{"qn": number, "format"?: string}` | 切换档位，`format` 原样取自 `qualities` |
+| `setVolume`    | `{"volume": number}`                | 绝对音量，0–100                         |
+| `changeVolume` | `{"increase": boolean}`             | 相对音量，`true` 增大                   |
+| `recast`       | 无                                  | 从头重新投屏当前歌曲                    |
 
 命令是输入事件，服务端校验后转发，不返回执行结果。执行时长、执行结果、重复命令的处理由执行端内部决定。
 

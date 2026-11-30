@@ -1,53 +1,53 @@
 {
-    "name": "karalive-backend",
-    "description": "karalive 多人在线点歌台",
-    "contributors": [
-        "StarFreedomX <starfreedomx@outlook.com>"
-    ],
-    "version": "0.4.0",
-    "main": "lib/index.js",
-    "typings": "lib/index.d.ts",
-    "license": "MIT",
-    "keywords": [
-        "ktv"
-    ],
-    "author": "",
-    "packageManager": "pnpm@11.28.13",
-    "scripts": {
-        "test": "cross-env DEBUG_MODE=error NODE_ENV=production jest",
-        "dev-watch": "cross-env NODE_ENV=development tsx watch ./src/index.ts",
-        "dev": "cross-env NODE_ENV=development tsx ./src/index.ts",
-        "start-ts": "npx tsx ./src/index.ts",
-        "start": "node ./lib/index.js",
-        "build": "node build.mjs"
-    },
-    "dependencies": {
-        "@koa/router": "^15.7.1",
-        "axios": "^1.21.1",
-        "dotenv": "^18.0.10",
-        "koa": "^3.3.0",
-        "koa-bodyparser": "^4.4.1",
-        "koa-websocket": "^7.0.0",
-        "lru-cache": "^11.5.3",
-        "redis": "^6.3.1"
-    },
-    "devDependencies": {
-        "@types/fs-extra": "^11.0.4",
-        "@types/jest": "^30.0.0",
-        "@types/koa": "^3.0.3",
-        "@types/koa-bodyparser": "^4.3.13",
-        "@types/koa-websocket": "^5.0.11",
-        "@types/node": "^22.20.5",
-        "@types/supertest": "^7.2.1",
-        "@types/ws": "^8.18.2",
-        "@vercel/nft": "^1.11.10",
-        "cross-env": "^10.1.0",
-        "esbuild": "^0.28.2",
-        "fs-extra": "^11.4.1",
-        "jest": "^30.5.2",
-        "supertest": "^7.3.2",
-        "ts-jest": "^29.4.15",
-        "tsx": "^4.23.15",
-        "typescript": "^6.0.3"
-    }
+  "name": "karalive-backend",
+  "description": "karalive 多人在线点歌台",
+  "contributors": [
+    "StarFreedomX <starfreedomx@outlook.com>"
+  ],
+  "version": "0.4.0",
+  "main": "lib/index.js",
+  "typings": "lib/index.d.ts",
+  "license": "MIT",
+  "keywords": [
+    "ktv"
+  ],
+  "author": "",
+  "packageManager": "pnpm@11.28.13",
+  "scripts": {
+    "test": "cross-env DEBUG_MODE=error NODE_ENV=production jest",
+    "dev-watch": "cross-env NODE_ENV=development tsx watch ./src/index.ts",
+    "dev": "cross-env NODE_ENV=development tsx ./src/index.ts",
+    "start-ts": "npx tsx ./src/index.ts",
+    "start": "node ./lib/index.js",
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@koa/router": "^15.7.1",
+    "axios": "^1.21.1",
+    "dotenv": "^18.0.10",
+    "koa": "^3.3.0",
+    "koa-bodyparser": "^4.4.1",
+    "koa-websocket": "^7.0.0",
+    "lru-cache": "^11.5.3",
+    "redis": "^6.3.1"
+  },
+  "devDependencies": {
+    "@types/fs-extra": "^11.0.4",
+    "@types/jest": "^30.0.0",
+    "@types/koa": "^3.0.3",
+    "@types/koa-bodyparser": "^4.3.13",
+    "@types/koa-websocket": "^5.0.11",
+    "@types/node": "^22.20.5",
+    "@types/supertest": "^7.2.1",
+    "@types/ws": "^8.18.2",
+    "@vercel/nft": "^1.11.10",
+    "cross-env": "^10.1.0",
+    "esbuild": "^0.28.2",
+    "fs-extra": "^11.4.1",
+    "jest": "^30.5.2",
+    "supertest": "^7.3.2",
+    "ts-jest": "^29.4.15",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3"
+  }
 }

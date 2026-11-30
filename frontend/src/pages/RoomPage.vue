@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { ref, onMounted, onUnmounted, computed, watch } from "vue";
+import { useRoute } from "vue-router";
 import ShuffleConfirmModal from "@/modals/ShuffleConfirmModal.vue";
 import SettingsModal from "@/modals/SettingsModal.vue";
 import JumpConfirmModal from "@/modals/JumpConfirmModal.vue";
@@ -11,55 +11,95 @@ import BilibiliSearchModal from "@/modals/BilibiliSearchModal.vue";
 import NicknameModal from "@/modals/NicknameModal.vue";
 import BottomNav from "@/modals/BottomNav.vue";
 import Toast from "@/components/Toast.vue";
-import LibraryBigIcon from '@/components/icons/LibraryBigIcon.vue';
-import RemoteControlPage from '@/components/RemoteControlPage.vue';
-import { rememberRoom } from '@/features/room/roomHistory';
-import { useRemoteApps } from '@/composables/useRemoteApps';
-import { useBilibiliSearch } from '@/features/bilibili/useBilibiliSearch';
-import FavoritesModal from '@/features/favorites/FavoritesModal.vue';
-import { useFavorites } from '@/features/favorites/useFavorites';
-import { executeJump, handleAutoRecognize, parseBilibiliShortLink } from '@/features/bilibili/bilibiliLinks';
-import PlaylistControlSection from '@/features/room/PlaylistControlSection.vue';
-import RoomHeader from '@/features/room/RoomHeader.vue';
-import RoomUnavailableModal from '@/features/room/RoomUnavailableModal.vue';
-import { requestRoomCreation, requestRoomExists } from '@/features/room/roomApi';
-import { useRoomPlaylist } from '@/features/room/useRoomPlaylist';
-import { useRoomConnection, type RoomNotice } from '@/features/room/useRoomConnection';
+import LibraryBigIcon from "@/components/icons/LibraryBigIcon.vue";
+import RemoteControlPage from "@/components/RemoteControlPage.vue";
+import { rememberRoom } from "@/features/room/roomHistory";
+import { useRemoteApps } from "@/composables/useRemoteApps";
+import { useBilibiliSearch } from "@/features/bilibili/useBilibiliSearch";
+import FavoritesModal from "@/features/favorites/FavoritesModal.vue";
+import { useFavorites } from "@/features/favorites/useFavorites";
+import {
+  executeJump,
+  handleAutoRecognize,
+  parseBilibiliShortLink,
+} from "@/features/bilibili/bilibiliLinks";
+import PlaylistControlSection from "@/features/room/PlaylistControlSection.vue";
+import RoomHeader from "@/features/room/RoomHeader.vue";
+import RoomUnavailableModal from "@/features/room/RoomUnavailableModal.vue";
+import {
+  requestRoomCreation,
+  requestRoomExists,
+} from "@/features/room/roomApi";
+import { useRoomPlaylist } from "@/features/room/useRoomPlaylist";
+import {
+  useRoomConnection,
+  type RoomNotice,
+} from "@/features/room/useRoomConnection";
 
-import type { CreateRoomResponse, RoomExistsResponse, RoomPage, RoomSettings, RoomSyncStatus, ToastType } from '@/types';
-import type { FavoriteSong, QueueDragChange, QueueItem, Song, SongDraft, SongPatch } from '@/types/song';
-import type { RemoteCommand } from '@/types/remote';
+import type {
+  CreateRoomResponse,
+  RoomExistsResponse,
+  RoomPage,
+  RoomSettings,
+  RoomSyncStatus,
+  ToastType,
+} from "@/types";
+import type {
+  FavoriteSong,
+  QueueDragChange,
+  QueueItem,
+  Song,
+  SongDraft,
+  SongPatch,
+} from "@/types/song";
+import type { RemoteCommand } from "@/types/remote";
 
 type EditableSong = Song | FavoriteSong;
 
 const route = useRoute();
 const roomIdFromUrl = route.query.roomId;
 const roomId = ref(roomIdFromUrl);
-const roomUuid = ref('');
+const roomUuid = ref("");
 
-watch(() => route.query.roomId, (newRoomId) => {
+watch(
+  () => route.query.roomId,
+  (newRoomId) => {
     roomId.value = newRoomId;
-}, { immediate: true });
+  },
+  { immediate: true },
+);
 
-watch(roomId, (newRoomId) => {
-    document.title = newRoomId ? `karalive 房间 ${newRoomId}` : 'karalive';
-}, { immediate: true });
+watch(
+  roomId,
+  (newRoomId) => {
+    document.title = newRoomId ? `karalive 房间 ${newRoomId}` : "karalive";
+  },
+  { immediate: true },
+);
 
 // 尝试读取统一存放的配置
-const localData: Partial<RoomSettings> = JSON.parse(localStorage.getItem('ktv_config') || '{}');
+const localData: Partial<RoomSettings> = JSON.parse(
+  localStorage.getItem("ktv_config") || "{}",
+);
 
 // 初始化对象（如果统一配置里没有，就去拿以前分开存的旧 Key）
 const cfg = ref<RoomSettings>({
-    nickname: localData.nickname ?? (localStorage.getItem('ktv_nickname') || ''),
-    jumpMode: localData.jumpMode ?? ((localStorage.getItem('ktv_jump_mode') as RoomSettings['jumpMode'] | null) || 'web'),
-    autoJump: localData.autoJump ?? (localStorage.getItem('ktv_auto_jump') === 'true'),
-    hostMode: localData.hostMode ?? (localStorage.getItem('ktv_host_mode') === 'true'),
-    wsMode: localData.wsMode ?? (localStorage.getItem('ktv_ws_mode') !== 'false'),
-    bilibiliInstrumentalWarning: localData.bilibiliInstrumentalWarning ?? true
+  nickname: localData.nickname ?? (localStorage.getItem("ktv_nickname") || ""),
+  jumpMode:
+    localData.jumpMode ??
+    ((localStorage.getItem("ktv_jump_mode") as
+      RoomSettings["jumpMode"] | null) ||
+      "web"),
+  autoJump:
+    localData.autoJump ?? localStorage.getItem("ktv_auto_jump") === "true",
+  hostMode:
+    localData.hostMode ?? localStorage.getItem("ktv_host_mode") === "true",
+  wsMode: localData.wsMode ?? localStorage.getItem("ktv_ws_mode") !== "false",
+  bilibiliInstrumentalWarning: localData.bilibiliInstrumentalWarning ?? true,
 });
 
 // 控制页面元素的变量
-const activePage = ref<RoomPage>('control');
+const activePage = ref<RoomPage>("control");
 const isDragging = ref(false);
 const deletingSong = ref<QueueItem | null>(null);
 const editingSong = ref<EditableSong | null>(null);
@@ -74,624 +114,705 @@ const showAddModal = ref(false);
 const showBiliSearchModal = ref(false);
 const roomNotFound = ref(false);
 const createRoomLoading = ref(false);
-const createRoomError = ref('');
-const serviceError = ref('');
-const { apps: remoteApps, error: remoteAppsError, refresh: refreshRemoteApps } = useRemoteApps(
-    roomId,
-    computed(() => activePage.value === 'remote' && !roomNotFound.value),
-    computed(() => !cfg.value.wsMode)
+const createRoomError = ref("");
+const serviceError = ref("");
+const {
+  apps: remoteApps,
+  error: remoteAppsError,
+  refresh: refreshRemoteApps,
+} = useRemoteApps(
+  roomId,
+  computed(() => activePage.value === "remote" && !roomNotFound.value),
+  computed(() => !cfg.value.wsMode),
 );
 // 遥控页当前选中的执行端，由 RemoteControlPage 通过 v-model:app-id 维护。
-const remoteAppId = ref('');
-const remotePlayback = computed(() =>
-    remoteApps.value.find(app => app.id === remoteAppId.value)?.playback ?? {}
+const remoteAppId = ref("");
+const remotePlayback = computed(
+  () =>
+    remoteApps.value.find((app) => app.id === remoteAppId.value)?.playback ??
+    {},
 );
 // 状态推送直接合并进列表，不再回拉；更旧的快照按 seq 丢弃。
-const applyRemoteState = ({ appId, playback }: Extract<RoomNotice, { type: 'remote:state' }>) => {
-    if (!appId || !playback) return;
-    const app = remoteApps.value.find(item => item.appId === appId);
-    if (!app) {
-        // 快照可能比列表新（例如刚上线），补拉一次。
-        refreshRemoteApps();
-        return;
-    }
-    const current = app.playback;
-    if (current && typeof current.seq === 'number' && playback.seq <= current.seq) return;
-    app.playback = playback;
+const applyRemoteState = ({
+  appId,
+  playback,
+}: Extract<RoomNotice, { type: "remote:state" }>) => {
+  if (!appId || !playback) return;
+  const app = remoteApps.value.find((item) => item.appId === appId);
+  if (!app) {
+    // 快照可能比列表新（例如刚上线），补拉一次。
+    refreshRemoteApps();
+    return;
+  }
+  const current = app.playback;
+  if (current && typeof current.seq === "number" && playback.seq <= current.seq)
+    return;
+  app.playback = playback;
 };
-const currentSync = ref<RoomSyncStatus>('WS_CONNECTING');
+const currentSync = ref<RoomSyncStatus>("WS_CONNECTING");
 
 // 临时变量
-const editForm = ref<SongDraft>({ title: '', url: '' });
-const tempNickname = ref<string | null>('');
+const editForm = ref<SongDraft>({ title: "", url: "" });
+const tempNickname = ref<string | null>("");
 // const fileInput = ref(null);
-const form = ref<SongDraft>({ title: '', url: '' })
+const form = ref<SongDraft>({ title: "", url: "" });
 const pendingJumpUrl = ref<string | null>(null); // 存储待跳转的 URL
-const jumpSongTitle = ref('');    // 存储待跳转的歌曲标题
-const autoInput = ref('');
+const jumpSongTitle = ref(""); // 存储待跳转的歌曲标题
+const autoInput = ref("");
 const isRefreshing = ref(false);
 
 const {
-    favorites,
-    searchQuery: favSearchQuery,
-    filteredFavorites,
-    isFavorited,
-    toggleFavorite,
-    addFromDraft: addFavoriteFromDraft,
-    exportFavorites,
-    importFavorites,
+  favorites,
+  searchQuery: favSearchQuery,
+  filteredFavorites,
+  isFavorited,
+  toggleFavorite,
+  addFromDraft: addFavoriteFromDraft,
+  exportFavorites,
+  importFavorites,
 } = useFavorites(parseBilibiliShortLink);
 
 const {
-    keyword: biliSearchKeyword,
-    loading: biliSearchLoading,
-    results: biliSearchResults,
-    expandedBvid,
-    reset: resetBilibiliSearch,
-    search: searchBilibiliSongs,
-    selectResult: addBilibiliSearchResult,
-    selectPart: addBilibiliPart,
-    toggleParts: toggleBilibiliParts,
-    preview: previewBilibiliSearchResult,
+  keyword: biliSearchKeyword,
+  loading: biliSearchLoading,
+  results: biliSearchResults,
+  expandedBvid,
+  reset: resetBilibiliSearch,
+  search: searchBilibiliSongs,
+  selectResult: addBilibiliSearchResult,
+  selectPart: addBilibiliPart,
+  toggleParts: toggleBilibiliParts,
+  preview: previewBilibiliSearchResult,
 } = useBilibiliSearch({
-    enqueue: draft => enqueueSong(draft),
-    instrumentalWarningEnabled: () => cfg.value.bilibiliInstrumentalWarning !== false,
-    openPreview: url => executeJump(url, cfg.value.jumpMode),
-    onResults: () => { showBiliSearchModal.value = true; },
+  enqueue: (draft) => enqueueSong(draft),
+  instrumentalWarningEnabled: () =>
+    cfg.value.bilibiliInstrumentalWarning !== false,
+  openPreview: (url) => executeJump(url, cfg.value.jumpMode),
+  onResults: () => {
+    showBiliSearchModal.value = true;
+  },
 });
 
 // 辅助函数：显示瞬时状态并恢复
 const showTransientStatus = (status: RoomSyncStatus, delay = 1000) => {
-    currentSync.value = status;
-    setTimeout(() => {
-        // 根据当前模式恢复基础状态
-        if (cfg.value.wsMode) {
-            currentSync.value = connection.isSocketOpen()
-                ? 'WS_ONLINE'
-                : 'WS_CONNECTING';
-        } else {
-            currentSync.value = 'POLLING_IDLE';
-        }
-    }, delay);
+  currentSync.value = status;
+  setTimeout(() => {
+    // 根据当前模式恢复基础状态
+    if (cfg.value.wsMode) {
+      currentSync.value = connection.isSocketOpen()
+        ? "WS_ONLINE"
+        : "WS_CONNECTING";
+    } else {
+      currentSync.value = "POLLING_IDLE";
+    }
+  }, delay);
 };
 
 // 全局操作提示
-const toastMsg = ref('');
-const toastType = ref<ToastType>('error');
+const toastMsg = ref("");
+const toastType = ref<ToastType>("error");
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
-const showToast = (msg: string, type: ToastType = 'error') => {
-    toastMsg.value = msg;
-    toastType.value = type;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { toastMsg.value = ''; }, 2500);
+const showToast = (msg: string, type: ToastType = "error") => {
+  toastMsg.value = msg;
+  toastType.value = type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toastMsg.value = "";
+  }, 2500);
 };
 
 const backHome = () => {
-    window.location.href = './';
+  window.location.href = "./";
 };
 
-watch(cfg, (newVal) => localStorage.setItem('ktv_config', JSON.stringify(newVal)), { deep: true });
+watch(
+  cfg,
+  (newVal) => localStorage.setItem("ktv_config", JSON.stringify(newVal)),
+  { deep: true },
+);
 watch(showAddModal, (visible) => {
-    if (!visible) {
-        resetBilibiliSearch({ clearLoading: true });
-        autoInput.value = '';
-        form.value = { title: '', url: '' };
-        isAddingToFavorites.value = false;
-    }
+  if (!visible) {
+    resetBilibiliSearch({ clearLoading: true });
+    autoInput.value = "";
+    form.value = { title: "", url: "" };
+    isAddingToFavorites.value = false;
+  }
 });
 
 const playlist = useRoomPlaylist({
-    roomId,
-    roomNotFound,
-    isDragging,
-    isRefreshing,
-    onSyncStatus: status => {
-        if (status === 'FETCHING') currentSync.value = status;
-        else showTransientStatus(status);
-    },
-    onRoomNotFound: () => {
-        roomNotFound.value = true;
-        stopSyncDrivers();
-    },
-    onServiceError: message => { serviceError.value = message; },
-    onRoomUuid: uuid => {
-        if (roomUuid.value === uuid) return;
-        roomUuid.value = uuid;
-        try { rememberRoom({ uuid, roomId: roomId.value as string }); }
-        catch { showToast('无法保存历史房间，请检查浏览器本地存储权限'); }
-    },
-    showToast,
+  roomId,
+  roomNotFound,
+  isDragging,
+  isRefreshing,
+  onSyncStatus: (status) => {
+    if (status === "FETCHING") currentSync.value = status;
+    else showTransientStatus(status);
+  },
+  onRoomNotFound: () => {
+    roomNotFound.value = true;
+    stopSyncDrivers();
+  },
+  onServiceError: (message) => {
+    serviceError.value = message;
+  },
+  onRoomUuid: (uuid) => {
+    if (roomUuid.value === uuid) return;
+    roomUuid.value = uuid;
+    try {
+      rememberRoom({ uuid, roomId: roomId.value as string });
+    } catch {
+      showToast("无法保存历史房间，请检查浏览器本地存储权限");
+    }
+  },
+  showToast,
 });
-const { queueList, singing, historyList, requestSync, moveToTop, undoSung, nextSong, prevSong } = playlist;
+const {
+  queueList,
+  singing,
+  historyList,
+  requestSync,
+  moveToTop,
+  undoSung,
+  nextSong,
+  prevSong,
+} = playlist;
 
 // 监听正在播放歌曲的变化
-watch(() => singing.value, (newSong, oldSong) => {
+watch(
+  () => singing.value,
+  (newSong, oldSong) => {
     // 只有当开启了主机模式，且新歌确实存在，且与旧歌不同（通过 ID 判断）时执行
-    if (cfg.value.hostMode && newSong && (!oldSong || newSong.id !== oldSong.id)) {
-        console.log('主机模式：检测到切歌，正在自动跳转...', newSong.title);
+    if (
+      cfg.value.hostMode &&
+      newSong &&
+      (!oldSong || newSong.id !== oldSong.id)
+    ) {
+      console.log("主机模式：检测到切歌，正在自动跳转...", newSong.title);
 
-        if (newSong.url) {
-            // 主机模式下直接跳转，不弹窗确认
-            // 为了保证稳定性，延迟 800ms 等待数据同步完成
-            setTimeout(() => {
-                window.location.href = newSong.url;
-            }, 800);
-        }
+      if (newSong.url) {
+        // 主机模式下直接跳转，不弹窗确认
+        // 为了保证稳定性，延迟 800ms 等待数据同步完成
+        setTimeout(() => {
+          window.location.href = newSong.url;
+        }, 800);
+      }
     }
-});
+  },
+);
 
 const addFavoriteToQueue = async (fav: FavoriteSong) => {
-    await reAdd({
-        title: fav.title,
-        url: fav.url
-    });
+  await reAdd({
+    title: fav.title,
+    url: fav.url,
+  });
 };
 
 const handleAdd = async () => {
-    if (!form.value.title || !form.value.url) return;
-    if (isAddingToFavorites.value) {
-        const { title, url } = form.value;
-        resetAddSongState();
-        try {
-            const added = await addFavoriteFromDraft({ title, url });
-            showToast(added ? '收藏成功' : '已在收藏中', 'success');
-        } catch (e) {
-            console.error('Add Favorite Error:', e);
-            showToast('收藏失败，请重试');
-        }
-    } else {
-        await add();
+  if (!form.value.title || !form.value.url) return;
+  if (isAddingToFavorites.value) {
+    const { title, url } = form.value;
+    resetAddSongState();
+    try {
+      const added = await addFavoriteFromDraft({ title, url });
+      showToast(added ? "收藏成功" : "已在收藏中", "success");
+    } catch (e) {
+      console.error("Add Favorite Error:", e);
+      showToast("收藏失败，请重试");
     }
+  } else {
+    await add();
+  }
 };
 
 const reAdd = async (song: SongDraft) => {
-    form.value.title = song.title;
-    form.value.url = song.url;
-    await handleAdd();
+  form.value.title = song.title;
+  form.value.url = song.url;
+  await handleAdd();
 };
 
 const add = async () => {
-    await enqueueSong({
-        title: form.value.title,
-        url: form.value.url
-    });
-}
+  await enqueueSong({
+    title: form.value.title,
+    url: form.value.url,
+  });
+};
 
-const enqueueSong = (draft: SongDraft) => playlist.enqueueSong(draft, cfg.value.nickname, () => {
+const enqueueSong = (draft: SongDraft) =>
+  playlist.enqueueSong(draft, cfg.value.nickname, () => {
     showBiliSearchModal.value = false;
     resetAddSongState();
-});
+  });
 
 const resetAddSongState = () => {
-    showAddModal.value = false;
-    isAddingToFavorites.value = false;
-    autoInput.value = '';
-    form.value = { title: '', url: '' };
-    resetBilibiliSearch();
+  showAddModal.value = false;
+  isAddingToFavorites.value = false;
+  autoInput.value = "";
+  form.value = { title: "", url: "" };
+  resetBilibiliSearch();
 };
 
 // 点击垃圾桶图标，仅记录要删除的对象并显示弹窗
 const remove = (songObj: QueueItem) => {
-    deletingSong.value = songObj;
+  deletingSong.value = songObj;
 };
 
 // 用户在弹窗点击“确认移除”
 const confirmDelete = async () => {
-    const songObj = deletingSong.value;
-    if (!songObj) return;
+  const songObj = deletingSong.value;
+  if (!songObj) return;
 
-    deletingSong.value = null;
-    playlist.removeSong(songObj);
+  deletingSong.value = null;
+  playlist.removeSong(songObj);
 };
 
 const shuffleSongs = () => {
-    showShuffleConfirm.value = false;
-    return playlist.shuffleSongs();
+  showShuffleConfirm.value = false;
+  return playlist.shuffleSongs();
 };
 
 const goToLink = (song: SongDraft | null) => {
-    if (song && song.url) {
-        const url = song.url.trim();
-        pendingJumpUrl.value = /^(?:https?|bilibili):\/\//i.test(url) ? url : `https://${url}`;
-        jumpSongTitle.value = song.title;
+  if (song && song.url) {
+    const url = song.url.trim();
+    pendingJumpUrl.value = /^(?:https?|bilibili):\/\//i.test(url)
+      ? url
+      : `https://${url}`;
+    jumpSongTitle.value = song.title;
 
-        if (cfg.value.autoJump) {
-            confirmJump(); // 直接执行跳转
-        }
+    if (cfg.value.autoJump) {
+      confirmJump(); // 直接执行跳转
     }
+  }
 };
 
 const confirmJump = () => {
-    if (pendingJumpUrl.value) {
-        const url = pendingJumpUrl.value;
-        executeJump(url, cfg.value.jumpMode);
-        pendingJumpUrl.value = null;
-    }
+  if (pendingJumpUrl.value) {
+    const url = pendingJumpUrl.value;
+    executeJump(url, cfg.value.jumpMode);
+    pendingJumpUrl.value = null;
+  }
 };
 
 const onDragChange = async (evt: QueueDragChange) => {
-    isDragging.value = false;
-    if (evt.moved) {
-        const { element, newIndex } = evt.moved;
-        await playlist.reorderSong(element, newIndex);
-    }
-}
+  isDragging.value = false;
+  if (evt.moved) {
+    const { element, newIndex } = evt.moved;
+    await playlist.reorderSong(element, newIndex);
+  }
+};
 
 // 点击编辑按钮触发
 const startEdit = (song: EditableSong) => {
-    if (!song || savingEdit.value) return;
-    editingSong.value = song;
-    isEditingCurrentSong.value = song === singing.value;
-    editForm.value = { title: song.title, url: song.url };
+  if (!song || savingEdit.value) return;
+  editingSong.value = song;
+  isEditingCurrentSong.value = song === singing.value;
+  editForm.value = { title: song.title, url: song.url };
 };
 
 const handleRefresh = async () => {
-    if (isRefreshing.value) return; // 防止连续点击
+  if (isRefreshing.value) return; // 防止连续点击
 
-    isRefreshing.value = true;
+  isRefreshing.value = true;
 
-    // 执行原有的 load 逻辑
-    requestSync();
+  // 执行原有的 load 逻辑
+  requestSync();
 
-    // 动画结束后重置状态
-    setTimeout(() => {
-        isRefreshing.value = false;
-    }, 600);
+  // 动画结束后重置状态
+  setTimeout(() => {
+    isRefreshing.value = false;
+  }, 600);
 };
 
 // 保存逻辑
 const saveEdit = async (updatedData: SongDraft) => {
-    if (savingEdit.value || !updatedData || !updatedData.title || !updatedData.url) return;
+  if (
+    savingEdit.value ||
+    !updatedData ||
+    !updatedData.title ||
+    !updatedData.url
+  )
+    return;
 
-    const song = editingSong.value;
-    if (!song) return;
-    savingEdit.value = true;
+  const song = editingSong.value;
+  if (!song) return;
+  savingEdit.value = true;
 
-    try {
-        if (isEditingCurrentSong.value) {
-            // 当前歌曲改用 /api/editSong，仅传实际修改的字段，避免并发改标题和链接互相覆盖
-            const patch: SongPatch = {};
-            for (const field of ['title', 'url'] as const) {
-                if (updatedData[field] !== editForm.value[field]) patch[field] = updatedData[field];
-            }
-            if (Object.keys(patch).length === 0 || await playlist.editCurrentSong(song.id as Song['id'], patch)) {
-                editingSong.value = null;
-            }
-            return;
-        }
-
-        const pending = playlist.editQueuedSong(song, updatedData);
-        if (pending) {
-            await pending;
-        } else {
-            // 收藏和已唱歌曲沿用本地编辑。
-            song.title = updatedData.title;
-            song.url = updatedData.url;
-        }
+  try {
+    if (isEditingCurrentSong.value) {
+      // 当前歌曲改用 /api/editSong，仅传实际修改的字段，避免并发改标题和链接互相覆盖
+      const patch: SongPatch = {};
+      for (const field of ["title", "url"] as const) {
+        if (updatedData[field] !== editForm.value[field])
+          patch[field] = updatedData[field];
+      }
+      if (
+        Object.keys(patch).length === 0 ||
+        (await playlist.editCurrentSong(song.id as Song["id"], patch))
+      ) {
         editingSong.value = null;
-    } finally {
-        savingEdit.value = false;
+      }
+      return;
     }
+
+    const pending = playlist.editQueuedSong(song, updatedData);
+    if (pending) {
+      await pending;
+    } else {
+      // 收藏和已唱歌曲沿用本地编辑。
+      song.title = updatedData.title;
+      song.url = updatedData.url;
+    }
+    editingSong.value = null;
+  } finally {
+    savingEdit.value = false;
+  }
 };
 
 const saveNickname = () => {
-    if (tempNickname.value?.trim()) {
-        cfg.value.nickname = tempNickname.value.trim();
-        tempNickname.value = null;
-        showNicknameModal.value = false;
-    }
+  if (tempNickname.value?.trim()) {
+    cfg.value.nickname = tempNickname.value.trim();
+    tempNickname.value = null;
+    showNicknameModal.value = false;
+  }
 };
 
 const connection = useRoomConnection({
-    roomId: String(roomId.value),
-    nickname: cfg.value.nickname,
-    isActive: () => !playlist.isDisposed() && !roomNotFound.value,
-    isWebSocketMode: () => cfg.value.wsMode,
-    onStatus: status => { currentSync.value = status; },
-    onSocketError: () => showTransientStatus('FAILED'),
-    onPoll: requestSync,
-    onRecovery: () => {
-        requestSync();
-        refreshRemoteApps();
-    },
-    onNotice: data => {
-        if (data.type === 'remote:apps') {
-            refreshRemoteApps();
-            return;
-        }
-        if (data.type === 'remote:state') {
-            applyRemoteState(data);
-            return;
-        }
-        if (data.type === 'UPDATE') playlist.onServerUpdate(data.hash);
-    },
+  roomId: String(roomId.value),
+  nickname: cfg.value.nickname,
+  isActive: () => !playlist.isDisposed() && !roomNotFound.value,
+  isWebSocketMode: () => cfg.value.wsMode,
+  onStatus: (status) => {
+    currentSync.value = status;
+  },
+  onSocketError: () => showTransientStatus("FAILED"),
+  onPoll: requestSync,
+  onRecovery: () => {
+    requestSync();
+    refreshRemoteApps();
+  },
+  onNotice: (data) => {
+    if (data.type === "remote:apps") {
+      refreshRemoteApps();
+      return;
+    }
+    if (data.type === "remote:state") {
+      applyRemoteState(data);
+      return;
+    }
+    if (data.type === "UPDATE") playlist.onServerUpdate(data.hash);
+  },
 });
 
 // 遥控命令：优先走房间 WS，没有 WS 时退回 HTTP。
-const sendRemoteCommand = ({ command, payload }: Partial<RemoteCommand> = {}) => {
-    if (!command) return;
-    const app = remoteApps.value.find(item => item.id === remoteAppId.value);
-    if (!app) return;
-    const message: {
-        appId: string;
-        sessionId: string;
-        command: RemoteCommand['command'];
-        payload?: RemoteCommand['payload'];
-    } = { appId: app.appId, sessionId: app.sessionId, command };
-    if (payload && Object.keys(payload).length) message.payload = payload;
-    if (connection.send({ type: 'remote:command', ...message })) return;
-    fetch(`/api/remote/command?roomId=${encodeURIComponent(String(roomId.value ?? ''))}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(message),
-    }).catch(error => console.error('Remote Command Error:', error));
+const sendRemoteCommand = ({
+  command,
+  payload,
+}: Partial<RemoteCommand> = {}) => {
+  if (!command) return;
+  const app = remoteApps.value.find((item) => item.id === remoteAppId.value);
+  if (!app) return;
+  const message: {
+    appId: string;
+    sessionId: string;
+    command: RemoteCommand["command"];
+    payload?: RemoteCommand["payload"];
+  } = { appId: app.appId, sessionId: app.sessionId, command };
+  if (payload && Object.keys(payload).length) message.payload = payload;
+  if (connection.send({ type: "remote:command", ...message })) return;
+  fetch(
+    `/api/remote/command?roomId=${encodeURIComponent(String(roomId.value ?? ""))}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(message),
+    },
+  ).catch((error) => console.error("Remote Command Error:", error));
 };
 
 const stopSyncDrivers = () => {
-    playlist.clearPendingSync();
-    connection.stop();
+  playlist.clearPendingSync();
+  connection.stop();
 };
 
 // 监听模式变化，切换驱动源
-watch(() => cfg.value.wsMode, () => {
+watch(
+  () => cfg.value.wsMode,
+  () => {
     if (roomNotFound.value) return;
     stopSyncDrivers();
     connection.start();
-});
+  },
+);
 
 const createMissingRoom = async () => {
-    if (createRoomLoading.value) return;
-    createRoomError.value = '';
-    if (typeof roomId.value !== 'string' || !roomId.value.trim()) {
-        createRoomError.value = '房间号无效，请返回首页输入房间号';
-        return;
+  if (createRoomLoading.value) return;
+  createRoomError.value = "";
+  if (typeof roomId.value !== "string" || !roomId.value.trim()) {
+    createRoomError.value = "房间号无效，请返回首页输入房间号";
+    return;
+  }
+  createRoomLoading.value = true;
+  try {
+    const response = await requestRoomCreation(roomId.value);
+    const data: CreateRoomResponse | null = await response
+      .json()
+      .catch(() => null);
+    if (!response.ok || !data) {
+      createRoomError.value = data?.msg || "服务暂不可用，请稍后重试";
+    } else if (data.success) {
+      // 重新执行房间初始化，启动歌单同步、连接和昵称设置。
+      window.location.reload();
+    } else if (data.msg === "房间已存在") {
+      createRoomError.value =
+        "该房间号已被占用，请返回首页更换房间号或加入已有房间";
+    } else {
+      createRoomError.value = data.msg || "创建房间失败，请重试";
     }
-    createRoomLoading.value = true;
-    try {
-        const response = await requestRoomCreation(roomId.value);
-        const data: CreateRoomResponse | null = await response.json().catch(() => null);
-        if (!response.ok || !data) {
-            createRoomError.value = data?.msg || '服务暂不可用，请稍后重试';
-        } else if (data.success) {
-            // 重新执行房间初始化，启动歌单同步、连接和昵称设置。
-            window.location.reload();
-        } else if (data.msg === '房间已存在') {
-            createRoomError.value = '该房间号已被占用，请返回首页更换房间号或加入已有房间';
-        } else {
-            createRoomError.value = data.msg || '创建房间失败，请重试';
-        }
-    } catch (e) {
-        console.error('Create Room Error:', e);
-        createRoomError.value = '无法连接服务器，请检查网络后重试';
-    } finally {
-        createRoomLoading.value = false;
-    }
+  } catch (e) {
+    console.error("Create Room Error:", e);
+    createRoomError.value = "无法连接服务器，请检查网络后重试";
+  } finally {
+    createRoomLoading.value = false;
+  }
 };
 
 onMounted(async () => {
-    // 房间存在性校验：不存在则进入“房间不存在”全屏状态
-    try {
-        const response = await requestRoomExists(roomId.value);
-        const res: RoomExistsResponse = await response.json();
-        if (!response.ok) {
-            serviceError.value = res.msg || '服务暂不可用，请稍后重试';
-        } else if (res.exists === false) {
-            roomNotFound.value = true;
-            return;
-        }
-    } catch (e) {
-        // 网络异常时按房间存在处理，避免误报
-        console.error('Room Exists Check Error:', e);
+  // 房间存在性校验：不存在则进入“房间不存在”全屏状态
+  try {
+    const response = await requestRoomExists(roomId.value);
+    const res: RoomExistsResponse = await response.json();
+    if (!response.ok) {
+      serviceError.value = res.msg || "服务暂不可用，请稍后重试";
+    } else if (res.exists === false) {
+      roomNotFound.value = true;
+      return;
     }
+  } catch (e) {
+    // 网络异常时按房间存在处理，避免误报
+    console.error("Room Exists Check Error:", e);
+  }
 
-    if (playlist.isDisposed()) return;
-    connection.listenForRecovery();
+  if (playlist.isDisposed()) return;
+  connection.listenForRecovery();
 
-    if (!cfg.value.nickname) showNicknameModal.value = true;
+  if (!cfg.value.nickname) showNicknameModal.value = true;
 
-    // 首次进入：触发状态机拉取数据
-    requestSync();
+  // 首次进入：触发状态机拉取数据
+  requestSync();
 
-    connection.start();
+  connection.start();
 });
 
 onUnmounted(() => {
-    playlist.dispose();
-    connection.stopListeningForRecovery();
-    stopSyncDrivers();
+  playlist.dispose();
+  connection.stopListeningForRecovery();
+  stopSyncDrivers();
 });
-
 </script>
 
 <template>
-    <div class="brand-theme">
-    <p v-if="serviceError" role="alert" class="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-600">{{ serviceError }}</p>
+  <div class="brand-theme">
+    <p
+      v-if="serviceError"
+      role="alert"
+      class="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-600"
+    >
+      {{ serviceError }}
+    </p>
 
     <RoomUnavailableModal
-        :open="roomNotFound"
-        :room-id="roomId"
-        :creating="createRoomLoading"
-        :error="createRoomError"
-        @create="createMissingRoom"
-        @back="backHome"
+      :open="roomNotFound"
+      :room-id="roomId"
+      :creating="createRoomLoading"
+      :error="createRoomError"
+      @create="createMissingRoom"
+      @back="backHome"
     />
 
     <RoomHeader
-        v-show="activePage === 'control'"
-        v-model:host-mode="cfg.hostMode"
-        :room-id="roomId"
-        :room-uuid="roomUuid"
-        :sync-status="currentSync"
-        @go-home="backHome"
-        @open-favorites="showFavoritesModal = true"
-        @open-settings="showSettings = true"
+      v-show="activePage === 'control'"
+      v-model:host-mode="cfg.hostMode"
+      :room-id="roomId"
+      :room-uuid="roomUuid"
+      :sync-status="currentSync"
+      @go-home="backHome"
+      @open-favorites="showFavoritesModal = true"
+      @open-settings="showSettings = true"
     />
 
     <PlaylistControlSection
-        :active="activePage === 'control'"
-        :is-refreshing="isRefreshing"
-        v-model:queue-list="queueList"
-        v-model:dragging="isDragging"
-        :singing="singing"
-        :history-list="historyList"
-        :is-favorited="isFavorited"
-        @drag-change="onDragChange"
-        @go-to="goToLink"
-        @toggle-favorite="toggleFavorite"
-        @move-top="moveToTop"
-        @edit="startEdit"
-        @remove="remove"
-        @undo="undoSung"
-        @re-add="reAdd"
-        @refresh="handleRefresh"
-        @add="showAddModal = true"
-        @prev="prevSong"
-        @next="nextSong"
-        @shuffle="showShuffleConfirm = true"
+      :active="activePage === 'control'"
+      :is-refreshing="isRefreshing"
+      v-model:queue-list="queueList"
+      v-model:dragging="isDragging"
+      :singing="singing"
+      :history-list="historyList"
+      :is-favorited="isFavorited"
+      @drag-change="onDragChange"
+      @go-to="goToLink"
+      @toggle-favorite="toggleFavorite"
+      @move-top="moveToTop"
+      @edit="startEdit"
+      @remove="remove"
+      @undo="undoSung"
+      @re-add="reAdd"
+      @refresh="handleRefresh"
+      @add="showAddModal = true"
+      @prev="prevSong"
+      @next="nextSong"
+      @shuffle="showShuffleConfirm = true"
     />
 
-    <RemoteControlPage v-show="activePage === 'remote'" v-model:app-id="remoteAppId" :song="singing"
-                       :apps="remoteApps" :room-id="(roomId || '') as string" :playback="remotePlayback"
-                       :apps-error="remoteAppsError" @previous="prevSong" @next="nextSong"
-                       @refresh-apps="refreshRemoteApps" @command="sendRemoteCommand" />
+    <RemoteControlPage
+      v-show="activePage === 'remote'"
+      v-model:app-id="remoteAppId"
+      :song="singing"
+      :apps="remoteApps"
+      :room-id="(roomId || '') as string"
+      :playback="remotePlayback"
+      :apps-error="remoteAppsError"
+      @previous="prevSong"
+      @next="nextSong"
+      @refresh-apps="refreshRemoteApps"
+      @command="sendRemoteCommand"
+    />
 
-    <section v-if="activePage === 'library'" class="page-placeholder" aria-label="歌曲库">
-        <div class="placeholder-icon" aria-hidden="true">
-            <LibraryBigIcon width="36" height="36" />
-        </div>
-        <h2>歌曲库</h2>
-        <p>暂未实现</p>
+    <section
+      v-if="activePage === 'library'"
+      class="page-placeholder"
+      aria-label="歌曲库"
+    >
+      <div class="placeholder-icon" aria-hidden="true">
+        <LibraryBigIcon width="36" height="36" />
+      </div>
+      <h2>歌曲库</h2>
+      <p>暂未实现</p>
     </section>
 
     <NicknameModal
-        v-model="showNicknameModal"
-        v-model:tempNickname="tempNickname"
-        :has-nickname="!!cfg.nickname"
-        @save="saveNickname"
+      v-model="showNicknameModal"
+      v-model:tempNickname="tempNickname"
+      :has-nickname="!!cfg.nickname"
+      @save="saveNickname"
     />
 
     <AddSongModal
-        v-model="showAddModal"
-        v-model:isAddingToFavorites="isAddingToFavorites"
-        v-model:searchKeyword="biliSearchKeyword"
-        v-model:autoInput="autoInput"
-        v-model:form="form"
-        :search-loading="biliSearchLoading"
-        @auto-recognize="handleAutoRecognize($event, form)"
-        @search="searchBilibiliSongs"
-        @submit="handleAdd"
+      v-model="showAddModal"
+      v-model:isAddingToFavorites="isAddingToFavorites"
+      v-model:searchKeyword="biliSearchKeyword"
+      v-model:autoInput="autoInput"
+      v-model:form="form"
+      :search-loading="biliSearchLoading"
+      @auto-recognize="handleAutoRecognize($event, form)"
+      @search="searchBilibiliSongs"
+      @submit="handleAdd"
     />
 
     <BilibiliSearchModal
-        v-model="showBiliSearchModal"
-        v-model:searchKeyword="biliSearchKeyword"
-        :search-loading="biliSearchLoading"
-        :search-results="biliSearchResults"
-        :expanded-bvid="expandedBvid"
-        @search="searchBilibiliSongs"
-        @toggle-parts="toggleBilibiliParts"
-        @select-result="addBilibiliSearchResult"
-        @select-part="addBilibiliPart"
-        @preview="previewBilibiliSearchResult"
+      v-model="showBiliSearchModal"
+      v-model:searchKeyword="biliSearchKeyword"
+      :search-loading="biliSearchLoading"
+      :search-results="biliSearchResults"
+      :expanded-bvid="expandedBvid"
+      @search="searchBilibiliSongs"
+      @toggle-parts="toggleBilibiliParts"
+      @select-result="addBilibiliSearchResult"
+      @select-part="addBilibiliPart"
+      @preview="previewBilibiliSearchResult"
     />
 
-    <EditSongModal
-        v-model="editingSong"
-        @save="saveEdit"
-    />
+    <EditSongModal v-model="editingSong" @save="saveEdit" />
 
-    <DeleteConfirmModal
-        v-model="deletingSong"
-        @confirm="confirmDelete"
-    />
+    <DeleteConfirmModal v-model="deletingSong" @confirm="confirmDelete" />
 
     <JumpConfirmModal
-        v-model="pendingJumpUrl"
-        :song-title="jumpSongTitle"
-        @confirm="confirmJump"
+      v-model="pendingJumpUrl"
+      :song-title="jumpSongTitle"
+      @confirm="confirmJump"
     />
 
     <FavoritesModal
-        v-model="showFavoritesModal"
-        v-model:searchQuery="favSearchQuery"
-        :favorites="favorites"
-        :filteredFavorites="filteredFavorites"
-        @add-new="isAddingToFavorites = true; editingSong = null; showAddModal = true"
-        @edit="startEdit"
-        @remove="toggleFavorite"
-        @enqueue="addFavoriteToQueue"
-        @export="exportFavorites"
-        @import="importFavorites"
-        @go-to="goToLink"
+      v-model="showFavoritesModal"
+      v-model:searchQuery="favSearchQuery"
+      :favorites="favorites"
+      :filteredFavorites="filteredFavorites"
+      @add-new="
+        isAddingToFavorites = true;
+        editingSong = null;
+        showAddModal = true;
+      "
+      @edit="startEdit"
+      @remove="toggleFavorite"
+      @enqueue="addFavoriteToQueue"
+      @export="exportFavorites"
+      @import="importFavorites"
+      @go-to="goToLink"
     />
 
-    <SettingsModal
-        v-model="showSettings"
-        v-model:cfg="cfg"
-    />
+    <SettingsModal v-model="showSettings" v-model:cfg="cfg" />
 
-    <ShuffleConfirmModal
-        v-model="showShuffleConfirm"
-        @confirm="shuffleSongs"
-    />
+    <ShuffleConfirmModal v-model="showShuffleConfirm" @confirm="shuffleSongs" />
 
     <!-- 全局操作提示 -->
     <Toast :message="toastMsg" :type="toastType" />
 
     <BottomNav v-model="activePage" />
 
-    <div class="bottom-controls-spacer" :class="{ 'bottom-controls-spacer-compact': activePage !== 'control' }" aria-hidden="true"></div>
-    </div>
+    <div
+      class="bottom-controls-spacer"
+      :class="{ 'bottom-controls-spacer-compact': activePage !== 'control' }"
+      aria-hidden="true"
+    ></div>
+  </div>
 </template>
 <style>
 :root {
-    /* 核心色：FF3377 */
-    --brand-color: #FF3377;
-    --brand-color-rgb: 255, 51, 119;
-    --brand-color-dark: #E62E6B;
-    --brand-color-light: #FFD6E4;
-    --brand-color-lighter: #FFF5FA;
-    --brand-color-bg: #FEFEFC;
-    --brand-color-bd: #FEFEFC;
+  /* 核心色：FF3377 */
+  --brand-color: #ff3377;
+  --brand-color-rgb: 255, 51, 119;
+  --brand-color-dark: #e62e6b;
+  --brand-color-light: #ffd6e4;
+  --brand-color-lighter: #fff5fa;
+  --brand-color-bg: #fefefc;
+  --brand-color-bd: #fefefc;
 
-    /* 基础辅助色 */
-    --text-main: #334155;
-    --text-sub: #94a3b8;
-    --border-base: #e2e8f0;
-    --bg-light: #FEFEFC;
+  /* 基础辅助色 */
+  --text-main: #334155;
+  --text-sub: #94a3b8;
+  --border-base: #e2e8f0;
+  --bg-light: #fefefc;
 
-    --danger-color: #ef4444;
-    --danger-bg: #fef2f2;
+  --danger-color: #ef4444;
+  --danger-bg: #fef2f2;
 }
 </style>
 <style scoped>
 @reference "tailwindcss";
 
 .bottom-controls-spacer {
-    height: calc(180px + env(safe-area-inset-bottom, 0px));
+  height: calc(180px + env(safe-area-inset-bottom, 0px));
 }
 
 .bottom-controls-spacer-compact {
-    height: calc(88px + env(safe-area-inset-bottom, 0px));
+  height: calc(88px + env(safe-area-inset-bottom, 0px));
 }
 
 .page-placeholder {
-    @apply flex flex-col items-center justify-center gap-3 text-center;
-    min-height: calc(100dvh - 212px - env(safe-area-inset-bottom, 0px));
+  @apply flex flex-col items-center justify-center gap-3 text-center;
+  min-height: calc(100dvh - 212px - env(safe-area-inset-bottom, 0px));
 }
 
 .placeholder-icon {
-    @apply w-20 h-20 rounded-3xl border flex items-center justify-center mb-2;
-    color: var(--brand-color);
-    background-color: var(--brand-color-lighter);
-    border-color: var(--brand-color-light);
+  @apply w-20 h-20 rounded-3xl border flex items-center justify-center mb-2;
+  color: var(--brand-color);
+  background-color: var(--brand-color-lighter);
+  border-color: var(--brand-color-light);
 }
 
 .page-placeholder h2 {
-    @apply text-xl font-black text-slate-700;
+  @apply text-xl font-black text-slate-700;
 }
 
 .page-placeholder p {
-    @apply text-sm text-slate-400;
+  @apply text-sm text-slate-400;
 }
 </style>

@@ -9,19 +9,20 @@
  * 和 antd / MUI / Element Plus / VueUse 的处理思路一致。
  */
 export function useBackdropClose(close: () => void) {
-    let pressedOnBackdrop = false;
+  let pressedOnBackdrop = false;
 
-    const onBackdropPointerDown = (event: PointerEvent) => {
-        pressedOnBackdrop = event.target === event.currentTarget;
-    };
+  const onBackdropPointerDown = (event: PointerEvent) => {
+    pressedOnBackdrop = event.target === event.currentTarget;
+  };
 
-    const onBackdropClick = (event: MouseEvent) => {
-        const isBackdropClick = pressedOnBackdrop && event.target === event.currentTarget;
-        pressedOnBackdrop = false;
-        if (isBackdropClick) {
-            close();
-        }
-    };
+  const onBackdropClick = (event: MouseEvent) => {
+    const isBackdropClick =
+      pressedOnBackdrop && event.target === event.currentTarget;
+    pressedOnBackdrop = false;
+    if (isBackdropClick) {
+      close();
+    }
+  };
 
-    return { onBackdropPointerDown, onBackdropClick };
+  return { onBackdropPointerDown, onBackdropClick };
 }

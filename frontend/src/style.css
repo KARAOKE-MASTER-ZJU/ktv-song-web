@@ -2,211 +2,218 @@
 
 /* 定义转一圈的动画 */
 @keyframes spinOneTurn {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .animate-spin-once {
-    /* 0.6秒内转完一圈，使用 ease-in-out 让起步和停止更自然 */
-    animation: spinOneTurn 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  /* 0.6秒内转完一圈，使用 ease-in-out 让起步和停止更自然 */
+  animation: spinOneTurn 0.6s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* 置顶 */
 .highlight-top {
-    animation: pulseTop 2s ease;
+  animation: pulseTop 2s ease;
 }
 
 /* style.css */
 body {
-    /* 确保背景挂在 body 上，这样左右绝对不会有空白 */
-    background-image: url('/bangdream-bg.png');
-    background-repeat: repeat;
-    background-position: top left;
-    background-attachment: fixed;
-    background-color: var(--brand-color-bg); /* 兜底色 */
+  /* 确保背景挂在 body 上，这样左右绝对不会有空白 */
+  background-image: url("/bangdream-bg.png");
+  background-repeat: repeat;
+  background-position: top left;
+  background-attachment: fixed;
+  background-color: var(--brand-color-bg); /* 兜底色 */
 }
 
 #app {
-    overflow-x: hidden;
-    position: relative;
+  overflow-x: hidden;
+  position: relative;
 }
 
 @keyframes pulseTop {
-    0% {
-        border-color: #f97316;
-        background-color: #fff7ed;
-    }
-    100% {
-        border-color: #e2e8f0;
-        background-color: white;
-    }
+  0% {
+    border-color: #f97316;
+    background-color: #fff7ed;
+  }
+  100% {
+    border-color: #e2e8f0;
+    background-color: white;
+  }
 }
 
 /* 彻底变量化的 pulseHighlight */
 @keyframes pulseHighlight {
-    0% {
-        border-color: var(--brand-color);
-        box-shadow: 0 0 0 2px rgba(var(--brand-color-rgb), 0.2);
-    }
-    50% {
-        border-color: var(--brand-color);
-        box-shadow: 0 0 12px 4px rgba(var(--brand-color-rgb), 0.3);
-    }
-    100% {
-        border-color: var(--border-base);
-        box-shadow: none;
-    }
+  0% {
+    border-color: var(--brand-color);
+    box-shadow: 0 0 0 2px rgba(var(--brand-color-rgb), 0.2);
+  }
+  50% {
+    border-color: var(--brand-color);
+    box-shadow: 0 0 12px 4px rgba(var(--brand-color-rgb), 0.3);
+  }
+  100% {
+    border-color: var(--border-base);
+    box-shadow: none;
+  }
 }
 
 /* 主动变动 */
 .highlight-change {
-    animation: pulseHighlight 1s ease;
+  animation: pulseHighlight 1s ease;
 }
 
 /* 被动 */
 .highlight-affected {
-    animation: pulseAffected 0.8s ease;
+  animation: pulseAffected 0.8s ease;
 }
 
 /* 重新定义 pulseHighlight：使用主题色变量 */
 @keyframes pulseHighlight {
-    0% {
-        border-color: var(--brand-color);
-        /* 使用 rgba + RGB分量变量实现透明度控制 */
-        box-shadow: 0 0 0 2px rgba(var(--brand-color-rgb), 0.2);
-    }
-    50% {
-        border-color: var(--brand-color);
-        box-shadow: 0 0 12px 4px rgba(var(--brand-color-rgb), 0.3);
-    }
-    100% {
-        /* 动画结束回归基础边框色 */
-        border-color: var(--border-base);
-    }
+  0% {
+    border-color: var(--brand-color);
+    /* 使用 rgba + RGB分量变量实现透明度控制 */
+    box-shadow: 0 0 0 2px rgba(var(--brand-color-rgb), 0.2);
+  }
+  50% {
+    border-color: var(--brand-color);
+    box-shadow: 0 0 12px 4px rgba(var(--brand-color-rgb), 0.3);
+  }
+  100% {
+    /* 动画结束回归基础边框色 */
+    border-color: var(--border-base);
+  }
 }
 
 /* 重新定义 pulseAffected：使用主题背景与辅助色变量 */
 @keyframes pulseAffected {
-    0% {
-        background-color: var(--brand-color-bg);
-    }
-    50% {
-        /* 这里的淡红背景也可以考虑用 var(--brand-color-light) 如果色值接近 */
-        background-color: #fff1f5;
-        border-color: #ffb3cc;
-    }
-    100% {
-        background-color: var(--brand-color-bg);
-        border-color: var(--border-base);
-    }
+  0% {
+    background-color: var(--brand-color-bg);
+  }
+  50% {
+    /* 这里的淡红背景也可以考虑用 var(--brand-color-light) 如果色值接近 */
+    background-color: #fff1f5;
+    border-color: #ffb3cc;
+  }
+  100% {
+    background-color: var(--brand-color-bg);
+    border-color: var(--border-base);
+  }
 }
 
 /* 拖拽位置交换的动画 */
 .song-list-move {
-    transition: transform 0.4s cubic-bezier(0.2, 0, 0, 1) !important;
+  transition: transform 0.4s cubic-bezier(0.2, 0, 0, 1) !important;
 }
 
 /* 入场动画 */
 .slide-in-item {
-    max-height: 50px;
-    opacity: 0;
-    margin-bottom: 0 !important;
-    overflow: hidden;
-    animation: slideInFromRight 0.4s cubic-bezier(0.2, 0, 0, 1) forwards;
-    transition: max-height 0.4s ease, opacity 0.4s ease, margin 0.4s ease;
+  max-height: 50px;
+  opacity: 0;
+  margin-bottom: 0 !important;
+  overflow: hidden;
+  animation: slideInFromRight 0.4s cubic-bezier(0.2, 0, 0, 1) forwards;
+  transition:
+    max-height 0.4s ease,
+    opacity 0.4s ease,
+    margin 0.4s ease;
 }
 
 .slide-in-active {
-    max-height: 200px !important;
-    opacity: 1 !important;
-    margin-bottom: 0.75rem !important;
+  max-height: 200px !important;
+  opacity: 1 !important;
+  margin-bottom: 0.75rem !important;
 }
 
 @keyframes slideInFromRight {
-    from {
-        opacity: 0;
-        transform: translateX(300px);
-    }
-    to {
-        opacity: 1;
-        transform: translateX(0);
-    }
+  from {
+    opacity: 0;
+    transform: translateX(300px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 /* 离场动画 */
 .slide-out-item {
-    animation: slideOutToRight 0.4s cubic-bezier(0.2, 0, 0, 1) forwards;
-    transition: all 0.4s cubic-bezier(0.2, 0, 0, 1);
-    overflow: hidden;
+  animation: slideOutToRight 0.4s cubic-bezier(0.2, 0, 0, 1) forwards;
+  transition: all 0.4s cubic-bezier(0.2, 0, 0, 1);
+  overflow: hidden;
 }
 
 /* 当进入删除状态时 */
 .slide-out-item[is-deleting="true"] {
-    max-height: 0 !important;
-    margin-bottom: 0 !important;
-    margin-top: 0 !important;
-    padding-top: 0 !important;
-    padding-bottom: 0 !important;
-    opacity: 0;
-    border-width: 0;
+  max-height: 0 !important;
+  margin-bottom: 0 !important;
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  opacity: 0;
+  border-width: 0;
 }
 
 .song-card:hover .flex-1 .font-bold {
-    color: var(--brand-color); /* FF3377 稍微加深后的悬停色 */
-    text-decoration: underline;
+  color: var(--brand-color); /* FF3377 稍微加深后的悬停色 */
+  text-decoration: underline;
 }
 
 /* 拖拽期间抑制标题 hover 变色（与 QueueList 内 scoped 规则对应，覆盖本全局规则） */
 .queue-list-container.dragging .song-card:hover .flex-1 .font-bold {
-    color: var(--text-title);
-    text-decoration: none;
+  color: var(--text-title);
+  text-decoration: none;
 }
 
 @keyframes slideOutToRight {
-    from {
-        opacity: 1;
-        transform: translateX(0);
-    }
-    to {
-        opacity: 0;
-        transform: translateX(300px);
-    }
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(300px);
+  }
 }
 
 /* 弹窗进入/离开的过渡 */
 .modal-fade-enter-active,
 .modal-fade-leave-active {
-    transition: all 0.3s ease;
+  transition: all 0.3s ease;
 }
 
 .modal-fade-enter-from,
 .modal-fade-leave-to {
-    opacity: 0;
+  opacity: 0;
 }
 
 .modal-fade-enter-from .modal-container,
 .modal-fade-leave-to .modal-container,
 .modal-fade-enter-from .settings-modal-container,
 .modal-fade-leave-to .settings-modal-container {
-    transform: scale(0.9) translateY(20px);
-    opacity: 0;
+  transform: scale(0.9) translateY(20px);
+  opacity: 0;
 }
 
 /* 容器本身的过渡 */
 .modal-container,
 .settings-modal-container {
-    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .ghost-card {
-    opacity: 0.2;
-    background: var(--brand-color-lighter) !important;
+  opacity: 0.2;
+  background: var(--brand-color-lighter) !important;
 }
 
 .drag-handle {
-    cursor: grab;
+  cursor: grab;
 }
 
 [v-cloak] {
-    display: none !important;
+  display: none !important;
 }

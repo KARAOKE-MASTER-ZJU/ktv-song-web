@@ -1,60 +1,60 @@
 name: Node.js Backend CI
 
 on:
-    push:
-        branches: [ "master" ]
-        paths:
-            - 'backend/**'
-    pull_request:
-        branches: [ "master" ]
-        paths:
-            - 'backend/**'
-    workflow_dispatch:
+  push:
+    branches: ["master"]
+    paths:
+      - "backend/**"
+  pull_request:
+    branches: ["master"]
+    paths:
+      - "backend/**"
+  workflow_dispatch:
 
 jobs:
-    build-and-test:
-        runs-on: ubuntu-latest
+  build-and-test:
+    runs-on: ubuntu-latest
 
-        services:
-            redis:
-                image: redis
-                ports:
-                    - 6379:6379
-                options: >-
-                    --health-cmd "redis-cli ping"
-                    --health-interval 10s
-                    --health-timeout 5s
-                    --health-retries 5
+    services:
+      redis:
+        image: redis
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
-        strategy:
-            matrix:
-                # pnpm 11.28 要求 Node >= 22.13，且 Node 20 已弃用；生产镜像用 node:22，故只测 22.x
-                node-version: [ 22.x ]
+    strategy:
+      matrix:
+        # pnpm 11.28 要求 Node >= 22.13，且 Node 20 已弃用；生产镜像用 node:22，故只测 22.x
+        node-version: [22.x]
 
-        steps:
-            # 1. 检出代码
-            -   name: Checkout code
-                uses: actions/checkout@v5
+    steps:
+      # 1. 检出代码
+      - name: Checkout code
+        uses: actions/checkout@v5
 
-            # 2. 安装 pnpm (必须在 setup-node 之前)
-            -   name: Install pnpm
-                uses: pnpm/action-setup@v6
+      # 2. 安装 pnpm (必须在 setup-node 之前)
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
 
-            # 3. 安装 Node.js 环境
-            -   name: Use Node.js ${{ matrix.node-version }}
-                uses: actions/setup-node@v7
-                with:
-                    node-version: ${{ matrix.node-version }}
-                    # 修改为缓存 pnpm 依赖
-                    cache: 'pnpm'
-                    cache-dependency-path: "**/pnpm-lock.yaml"
+      # 3. 安装 Node.js 环境
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+          # 修改为缓存 pnpm 依赖
+          cache: "pnpm"
+          cache-dependency-path: "**/pnpm-lock.yaml"
 
-            # 4. 安装依赖
-            # pnpm install --frozen-lockfile 相当于 npm ci，严格依据 pnpm-lock.yaml
-            -   name: Install dependencies
-                run: pnpm install --filter ./backend... --frozen-lockfile
+      # 4. 安装依赖
+      # pnpm install --frozen-lockfile 相当于 npm ci，严格依据 pnpm-lock.yaml
+      - name: Install dependencies
+        run: pnpm install --filter ./backend... --frozen-lockfile
 
-            # 5. 执行后端测试
-            # 使用 --filter 指定只在 backend 文件夹运行测试脚本
-            -   name: Run backend tests
-                run: pnpm --filter ./backend test
+      # 5. 执行后端测试
+      # 使用 --filter 指定只在 backend 文件夹运行测试脚本
+      - name: Run backend tests
+        run: pnpm --filter ./backend test

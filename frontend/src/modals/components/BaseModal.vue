@@ -1,63 +1,71 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
-import { useBackdropClose } from '@/composables/useBackdropClose';
+import { ref, watch } from "vue";
+import { useBackdropClose } from "@/composables/useBackdropClose";
 
-const props = withDefaults(defineProps<{
+const props = withDefaults(
+  defineProps<{
     open: boolean;
     label: string;
     dismissible?: boolean;
-}>(), { dismissible: true });
+  }>(),
+  { dismissible: true },
+);
 
 const emit = defineEmits<{ close: [] }>();
 const dialog = ref<HTMLDialogElement | null>(null);
 
 function requestClose() {
-    if (props.dismissible) emit('close');
+  if (props.dismissible) emit("close");
 }
 
-const { onBackdropPointerDown, onBackdropClick } = useBackdropClose(requestClose);
+const { onBackdropPointerDown, onBackdropClick } =
+  useBackdropClose(requestClose);
 
-watch(dialog, element => {
+watch(
+  dialog,
+  (element) => {
     if (element && !element.open) element.showModal();
-}, { flush: 'post' });
+  },
+  { flush: "post" },
+);
 
 function closeDialog(element: Element) {
-    if (element instanceof HTMLDialogElement) element.close();
+  if (element instanceof HTMLDialogElement) element.close();
 }
 </script>
 
 <template>
-    <Transition name="modal-fade" @after-leave="closeDialog">
-        <dialog
-            v-if="open"
-            ref="dialog"
-            class="base-modal-mask"
-            :aria-label="label"
-            @cancel.prevent="requestClose"
-            @pointerdown="onBackdropPointerDown"
-            @click="onBackdropClick"
-        >
-            <div class="modal-container">
-                <slot />
-            </div>
-        </dialog>
-    </Transition>
+  <Transition name="modal-fade" @after-leave="closeDialog">
+    <dialog
+      v-if="open"
+      ref="dialog"
+      class="base-modal-mask"
+      :aria-label="label"
+      @cancel.prevent="requestClose"
+      @pointerdown="onBackdropPointerDown"
+      @click="onBackdropClick"
+    >
+      <div class="modal-container">
+        <slot />
+      </div>
+    </dialog>
+  </Transition>
 </template>
 
 <style scoped>
 @reference "tailwindcss";
 
 .base-modal-mask[open] {
-    @apply fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm;
+  @apply fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm;
 }
 
 .base-modal-mask::backdrop {
-    background-color: transparent;
+  background-color: transparent;
 }
 
 .modal-container {
-    @apply max-h-full w-full max-w-sm overflow-y-auto rounded-3xl border p-6 text-slate-800 shadow-2xl;
-    background-color: var(--brand-color-bg, white);
-    border-color: var(--border-base, #e2e8f0);
+  @apply max-h-full w-full max-w-sm overflow-y-auto rounded-3xl border p-6 text-slate-800 shadow-2xl;
+  background-color: var(--brand-color-bg, white);
+  border-color: var(--border-base, #e2e8f0);
 }
 </style>

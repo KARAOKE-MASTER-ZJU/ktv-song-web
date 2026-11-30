@@ -4,11 +4,11 @@
 
 ## 自行部署
 
-| 方式 | 适用场景 |
-| --- | --- |
-| [Docker 镜像](#docker-镜像) | 直接在服务器上跑现成镜像，省去安装 Node.js 和构建步骤 |
-| [源码部署](#源码部署) | 运行指定分支或自定义代码，自行拉取并构建 |
-| [GitHub Release 压缩包](#github-release-压缩包) | 已下载预构建产物，希望用 Node.js 直接运行 |
+| 方式                                            | 适用场景                                              |
+| ----------------------------------------------- | ----------------------------------------------------- |
+| [Docker 镜像](#docker-镜像)                     | 直接在服务器上跑现成镜像，省去安装 Node.js 和构建步骤 |
+| [源码部署](#源码部署)                           | 运行指定分支或自定义代码，自行拉取并构建              |
+| [GitHub Release 压缩包](#github-release-压缩包) | 已下载预构建产物，希望用 Node.js 直接运行             |
 
 生产环境只需运行单个后端实例：活跃房间和搜索缓存存在 Redis，历史歌单存档存在 SQLite，而队列操作日志和在线投屏设备状态仅保存在后端进程内存中，多实例之间无法共享。
 
@@ -115,13 +115,13 @@ pnpm dev
 
 启动后访问 Vite 输出的地址（默认 `http://localhost:5173/`），后端默认监听 `http://localhost:5823/`。若需连接非默认后端地址，在 `frontend/.env.local` 中设置 `BACKEND_URL`。
 
-| 命令 | 用途 |
-| --- | --- |
-| `pnpm dev:frontend` | 单独启动前端开发服务器 |
-| `pnpm dev:backend` | 单独启动后端服务 |
-| `pnpm --filter ./backend dev-watch` | 监听后端源码改动并自动重启 |
-| `pnpm --filter ./backend test` | 运行后端 Jest 测试，可在末尾传入具体测试文件名 |
-| `pnpm build` | 构建前后端，产物分别输出到 `frontend/dist/` 和 `backend/lib/` |
+| 命令                                | 用途                                                          |
+| ----------------------------------- | ------------------------------------------------------------- |
+| `pnpm dev:frontend`                 | 单独启动前端开发服务器                                        |
+| `pnpm dev:backend`                  | 单独启动后端服务                                              |
+| `pnpm --filter ./backend dev-watch` | 监听后端源码改动并自动重启                                    |
+| `pnpm --filter ./backend test`      | 运行后端 Jest 测试，可在末尾传入具体测试文件名                |
+| `pnpm build`                        | 构建前后端，产物分别输出到 `frontend/dist/` 和 `backend/lib/` |
 
 ### 用 Docker 调试
 
@@ -171,9 +171,9 @@ node scripts/mock-remote-app.mjs http://localhost:5526 demo phone-abc "客厅手
 
 发布前先运行 `pnpm --filter ./backend test` 和 `pnpm build` 确认通过。版本确定后，为目标提交打上并推送 `v*` 标签即可触发发布流程：
 
-| 工作流 | 触发条件与产物 |
-| --- | --- |
+| 工作流                                                 | 触发条件与产物                                                                                                                                                          |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Docker Release](.github/workflows/docker-release.yml) | 推送 `master` 或手动触发仅做构建验证；推送 `v*` 标签时向 GHCR 发布前后端镜像。正式版（如 `v0.7.0`）会同步更新 `latest`，预发布版（如 `v0.7.0-alpha`）只发布对应版本标签 |
-| [Full Release](.github/workflows/release.yml) | 推送 `v*` 标签时构建并发布前端、后端及整合版压缩包到 GitHub Release |
+| [Full Release](.github/workflows/release.yml)          | 推送 `v*` 标签时构建并发布前端、后端及整合版压缩包到 GitHub Release                                                                                                     |
 
 发布完成后，核对 GitHub Release 附件及 GHCR 上的前后端镜像标签。测试预发布版本时，在 Compose 中将前后端镜像都显式指定为同一个预发布标签，不要使用 `latest`。
