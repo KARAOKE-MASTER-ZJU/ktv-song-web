@@ -22,7 +22,7 @@
               class="icon-btn-muted disabled:opacity-50"
               aria-label="导出 JSON"
               title="导出 JSON"
-              :disabled="favorites.length === 0"
+              :disabled="busy || favorites.length === 0"
               @click="$emit('export')"
             >
               <Download :size="20" aria-hidden="true" />
@@ -112,8 +112,21 @@
         </div>
 
         <div class="mt-4 flex shrink-0 gap-3">
-          <ComfirmButton type="secondary" class="flex-1">取消</ComfirmButton>
-          <ComfirmButton type="primary" class="flex-1">确认保存</ComfirmButton>
+          <ComfirmButton
+            type="secondary"
+            class="flex-1"
+            @click="$emit('update:modelValue', false)"
+          >
+            取消
+          </ComfirmButton>
+          <ComfirmButton
+            type="primary"
+            class="flex-1 disabled:opacity-50"
+            :disabled="busy"
+            @click="$emit('confirm')"
+          >
+            确认保存
+          </ComfirmButton>
         </div>
       </div>
     </div>
@@ -147,11 +160,13 @@ defineProps({
     required: true,
   },
   searchQuery: String,
+  busy: Boolean,
 });
 
 const emit = defineEmits<{
   "update:modelValue": [visible: boolean];
   "update:searchQuery": [query: string];
+  confirm: [];
   "add-new": [];
   edit: [favorite: FavoriteSong];
   remove: [favorite: FavoriteSong];

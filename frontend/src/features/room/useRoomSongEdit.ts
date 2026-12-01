@@ -1,8 +1,7 @@
 import { ref } from "vue";
 import type { useRoomPlaylist } from "@/features/room/useRoomPlaylist";
-import type { FavoriteSong, Song, SongDraft, SongPatch } from "@/types/song";
+import type { Song, SongDraft, SongPatch } from "@/types/song";
 
-type EditableSong = Song | FavoriteSong;
 type RoomSongEditOptions = Pick<
   ReturnType<typeof useRoomPlaylist>,
   "singing" | "editCurrentSong" | "editQueuedSong"
@@ -13,12 +12,12 @@ export function useRoomSongEdit({
   editCurrentSong,
   editQueuedSong,
 }: RoomSongEditOptions) {
-  const editingSong = ref<EditableSong | null>(null);
+  const editingSong = ref<Song | null>(null);
   let isEditingCurrentSong = false;
   let saving = false;
   let originalDraft: SongDraft = { title: "", url: "" };
 
-  const startEdit = (song: EditableSong) => {
+  const startEdit = (song: Song) => {
     if (!song || saving) return;
     editingSong.value = song;
     isEditingCurrentSong = song === singing.value;
@@ -43,7 +42,7 @@ export function useRoomSongEdit({
         }
         if (
           Object.keys(patch).length === 0 ||
-          (await editCurrentSong(song.id as Song["id"], patch))
+          (await editCurrentSong(song.id, patch))
         ) {
           editingSong.value = null;
         }
@@ -54,7 +53,7 @@ export function useRoomSongEdit({
       if (pending) {
         await pending;
       } else {
-        // 收藏和已唱歌曲沿用本地编辑。
+        // 已唱歌曲沿用本地编辑。
         song.title = updatedData.title;
         song.url = updatedData.url;
       }

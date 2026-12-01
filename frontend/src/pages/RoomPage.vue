@@ -49,7 +49,6 @@ const settings = useRoomSettings();
 const activePage = ref<RoomPage>("control");
 const isDragging = ref(false);
 const deletingSong = ref<QueueItem | null>(null);
-const showFavoritesModal = ref(false);
 const showNicknameModal = ref(false);
 const showShuffleConfirm = ref(false);
 const showSettings = ref(false);
@@ -76,14 +75,23 @@ const tempNickname = ref<string | null>("");
 const isRefreshing = ref(false);
 
 const {
-  favorites,
+  draftOpen: showFavoritesModal,
+  draftBusy: favoritesDraftBusy,
+  draftFavorites,
+  editingFavorite,
   searchQuery: favSearchQuery,
   filteredFavorites,
   isFavorited,
   toggleFavorite,
+  openDraft: openFavorites,
+  cancelDraft: cancelFavorites,
+  saveDraft: saveFavorites,
+  editDraftSong: editFavorite,
+  saveDraftSong: saveFavoriteEdit,
+  removeFromDraft: removeFavorite,
   addFromDraft: addFavoriteFromDraft,
-  exportFavorites,
-  importFavorites,
+  exportDraft: exportFavorites,
+  importToDraft: importFavorites,
 } = useFavorites(parseBilibiliShortLink);
 
 const {
@@ -98,12 +106,18 @@ const {
   toggleParts: toggleBilibiliParts,
   preview: previewBilibiliSearchResult,
 } = useBilibiliSearch({
-  enqueue: (draft) => enqueueSong(draft),
-  instrumentalWarningEnabled: () =>
+  enqueue: async (draft): Promise<boolean> => {
+    if (!isAddingToFavorites.value) return enqueueSong(draft);
+    showBiliSearchModal.value = false;
+    await submitFavoriteEntry(draft);
+    return false;
+  },
+  instrumentalWarningEnabled: (): boolean =>
+    !isAddingToFavorites.value &&
     settings.value.bilibiliInstrumentalWarning !== false,
   openPreview: (url) => openSongLink(url),
   onResults: () => {
-    showBiliSearchModal.value = true;
+    if (showAddModal.value) showBiliSearchModal.value = true;
   },
 });
 
@@ -143,6 +157,7 @@ const {
   recognize: recognizeSongShare,
   reset: resetSongEntry,
   submit: submitSongEntry,
+  submitFavorite: submitFavoriteEntry,
 } = useManualSongEntry({
   enqueue: (draft) => enqueueSong(draft),
   addFavorite: addFavoriteFromDraft,
@@ -296,7 +311,7 @@ const markRoomNotFound = session.bindSync({
       :room-uuid="roomUuid"
       :sync-status="currentSync"
       @go-home="backHome"
-      @open-favorites="showFavoritesModal = true"
+      @open-favorites="openFavorites"
       @open-settings="showSettings = true"
     />
 
@@ -374,6 +389,7 @@ const markRoomNotFound = session.bindSync({
       :search-loading="biliSearchLoading"
       :search-results="biliSearchResults"
       :expanded-bvid="expandedBvid"
+      :collecting="isAddingToFavorites"
       @search="searchBilibiliSongs"
       @toggle-parts="toggleBilibiliParts"
       @select-result="addBilibiliSearchResult"
@@ -382,6 +398,7 @@ const markRoomNotFound = session.bindSync({
     />
 
     <EditSongModal v-model="editingSong" @save="saveEdit" />
+    <EditSongModal v-model="editingFavorite" @save="saveFavoriteEdit" />
 
     <DeleteConfirmModal v-model="deletingSong" @confirm="confirmDelete" />
 
@@ -392,17 +409,20 @@ const markRoomNotFound = session.bindSync({
     />
 
     <FavoritesModal
-      v-model="showFavoritesModal"
+      :model-value="showFavoritesModal"
       v-model:searchQuery="favSearchQuery"
-      :favorites="favorites"
+      :favorites="draftFavorites"
       :filteredFavorites="filteredFavorites"
+      :busy="favoritesDraftBusy"
+      @update:model-value="cancelFavorites"
+      @confirm="saveFavorites"
       @add-new="
         isAddingToFavorites = true;
         editingSong = null;
         showAddModal = true;
       "
-      @edit="startEdit"
-      @remove="toggleFavorite"
+      @edit="editFavorite"
+      @remove="removeFavorite"
       @enqueue="enqueueSong"
       @export="exportFavorites"
       @import="importFavorites"

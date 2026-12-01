@@ -96,7 +96,7 @@
                 @click="$emit('select-result', item)"
                 class="modal-primary-btn w-full px-3 py-3 rounded-xl text-white text-sm font-black transition"
               >
-                一键点歌
+                {{ collecting ? "加入收藏草稿" : "一键点歌" }}
               </button>
 
               <div
@@ -163,6 +163,7 @@ const props = defineProps({
   modelValue: Boolean,
   searchKeyword: String,
   searchLoading: Boolean,
+  collecting: Boolean,
   searchResults: {
     type: Array as PropType<BilibiliSearchVideo[]>,
     default: () => [],
