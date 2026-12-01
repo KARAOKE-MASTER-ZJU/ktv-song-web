@@ -45,7 +45,6 @@
           <TextField
             as="textarea"
             :model-value="autoInput"
-            class="h-24 resize-none"
             placeholder="在这里粘贴..."
             @update:model-value="onAutoInput"
           />

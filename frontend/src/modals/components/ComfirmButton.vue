@@ -1,15 +1,20 @@
 <template>
-  <button
+  <component
+    :is="as"
     :class="['game-btn', type === 'primary' ? 'btn-primary' : 'btn-secondary']"
   >
     <slot />
-  </button>
+  </component>
 </template>
 
 <script setup lang="ts">
 import type { PropType } from "vue";
 
 defineProps({
+  as: {
+    type: String as PropType<"button" | "a">,
+    default: "button",
+  },
   type: {
     type: String as PropType<"primary" | "secondary">,
     default: "primary",

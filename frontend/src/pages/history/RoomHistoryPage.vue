@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import HistoryPageLayout from "@/pages/history/HistoryPageLayout.vue";
+import ComfirmButton from "@/modals/components/ComfirmButton.vue";
 import { onMounted, onUnmounted, ref } from "vue";
 import {
   formatDate,
@@ -36,11 +37,17 @@ onUnmounted(() => window.removeEventListener("storage", reload));
       <p class="text-sm font-bold text-slate-500">
         已记录 {{ rooms.length }} 个房间
       </p>
-      <RouterLink
-        to="/history/transfer"
-        class="page-link rounded-xl border-2 border-slate-100 bg-slate-50 px-3 py-2"
-        >导入 / 导出</RouterLink
-      >
+      <RouterLink v-slot="{ href, navigate }" to="/history/transfer" custom>
+        <ComfirmButton
+          as="a"
+          type="secondary"
+          :href="href"
+          class="inline-flex px-3 text-sm"
+          @click="navigate"
+        >
+          导入 / 导出
+        </ComfirmButton>
+      </RouterLink>
     </div>
     <p
       v-if="message"

@@ -22,6 +22,12 @@ const exportText = computed(() => selected.value.join("\n") + "\n");
 const allSelected = computed(
   () => rooms.value.length > 0 && selected.value.length === rooms.value.length,
 );
+function toggleRoom(uuid: string) {
+  selected.value = selected.value.includes(uuid)
+    ? selected.value.filter((value) => value !== uuid)
+    : [...selected.value, uuid];
+}
+
 function reload() {
   try {
     rooms.value = readRoomHistory();
@@ -149,9 +155,7 @@ async function copyRooms() {
         as="textarea"
         v-model="input"
         :disabled="busy"
-        rows="3"
         placeholder="粘贴 UUID，多个可用换行或逗号分隔"
-        class="resize-y bg-[#DDDDDB] p-4 text-slate-700"
       />
       <ComfirmButton
         class="px-4 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -214,7 +218,8 @@ async function copyRooms() {
       <li
         v-for="room in rooms"
         :key="room.uuid"
-        class="flex items-center gap-3 p-4 rounded-xl border-2 border-slate-100 bg-white"
+        class="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-slate-100 bg-white p-4"
+        @click="toggleRoom(room.uuid)"
       >
         <input
           v-model="selected"
@@ -222,23 +227,23 @@ async function copyRooms() {
           :value="room.uuid"
           :aria-label="`选择房间 ${room.roomId || room.uuid}`"
           class="w-4 h-4 shrink-0 accent-(--brand-color)"
+          @click.stop
         />
-        <RouterLink
-          :to="{ name: 'RoomArchive', params: { uuid: room.uuid } }"
-          class="min-w-0 flex-1 group"
-        >
-          <p
-            class="font-bold text-slate-700 group-hover:text-(--brand-color) break-all"
+        <div class="min-w-0 flex-1">
+          <RouterLink
+            :to="{ name: 'RoomArchive', params: { uuid: room.uuid } }"
+            class="rounded-sm font-bold text-slate-700 break-all transition-colors hover:text-(--brand-color)"
+            @click.stop
           >
             房间 {{ room.roomId || "未知" }} <span class="text-sm">→</span>
-          </p>
+          </RouterLink>
           <p class="text-[11px] text-slate-400 break-all mt-1">
             {{ room.uuid }}
           </p>
           <p class="text-xs text-slate-400 mt-2">
             记录于 {{ formatDate(room.savedAt) }}
           </p>
-        </RouterLink>
+        </div>
       </li>
     </ul>
   </HistoryPageLayout>

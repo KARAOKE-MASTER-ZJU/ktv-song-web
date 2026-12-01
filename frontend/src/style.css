@@ -49,6 +49,10 @@
       var(--text-field-edge-color);
   }
 
+  textarea.text-field {
+    @apply h-24 resize-none;
+  }
+
   .text-field--outlined {
     @apply bg-white;
     --text-field-edge-color: var(--border-base);
@@ -92,7 +96,7 @@
   }
 
   .page-link {
-    @apply text-sm font-bold text-slate-500 transition-colors;
+    @apply rounded-sm text-sm font-bold text-slate-500 transition-colors;
   }
 
   .page-link:hover {
