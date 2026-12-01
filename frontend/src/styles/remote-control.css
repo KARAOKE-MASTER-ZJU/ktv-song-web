@@ -96,26 +96,6 @@
   font-size: 18px;
   font-weight: 800;
 }
-.remote-app-refresh {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 6px;
-  flex-shrink: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text-sub);
-  cursor: pointer;
-}
-.remote-app-refresh svg {
-  width: 20px;
-  height: 20px;
-}
-.remote-app-refresh:hover {
-  color: var(--brand-color);
-}
 .remote-app-list {
   display: grid;
   gap: 8px;

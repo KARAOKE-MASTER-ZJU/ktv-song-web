@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, type PropType } from "vue";
 import type { RemoteAppOption } from "@/types/remote";
-import { Pencil, RotateCw } from "@lucide/vue";
+import { Pencil } from "@lucide/vue";
+import RefreshButton from "@/components/RefreshButton.vue";
 import BaseModal from "@/modals/components/BaseModal.vue";
 
 const props = defineProps({
@@ -16,32 +17,18 @@ const emit = defineEmits<{
 }>();
 const pickerTitle = "选择投屏 App";
 const expanded = ref(false);
-const refreshVersion = ref(0);
-const refreshAnimating = ref(false);
 const selectedApp = computed(() =>
   props.apps.find((app) => app.id === props.modelValue),
 );
 
 function closePicker() {
   expanded.value = false;
-  refreshAnimating.value = false;
 }
 
 function selectApp(appId: string) {
   emit("update:modelValue", appId);
   emit("select", appId);
   closePicker();
-}
-
-function refreshApps() {
-  refreshVersion.value += 1;
-  refreshAnimating.value = true;
-  emit("refresh");
-}
-
-function finishRefreshAnimation(event: AnimationEvent) {
-  if (event.target instanceof Node && event.target.isConnected)
-    refreshAnimating.value = false;
 }
 </script>
 
@@ -70,22 +57,10 @@ function finishRefreshAnimation(event: AnimationEvent) {
     >
       <header class="remote-app-dialog-header">
         <h2>{{ pickerTitle }}</h2>
-        <button
-          type="button"
-          class="remote-app-refresh"
+        <RefreshButton
           aria-label="刷新投屏 App 列表"
-          title="刷新"
-          @click="refreshApps"
-        >
-          <RotateCw
-            :stroke-width="2.5"
-            aria-hidden="true"
-            :key="refreshVersion"
-            :class="{ 'animate-spin-once': refreshAnimating }"
-            @animationend="finishRefreshAnimation"
-            @animationcancel="finishRefreshAnimation"
-          />
-        </button>
+          @refresh="$emit('refresh')"
+        />
       </header>
       <div class="remote-app-list">
         <button

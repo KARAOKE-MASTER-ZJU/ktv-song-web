@@ -33,6 +33,14 @@
 }
 
 @layer components {
+  .icon-action-button {
+    @apply flex size-12 shrink-0 items-center justify-center rounded-full text-slate-400 transition active:scale-90;
+  }
+
+  .icon-action-button:hover:not(:disabled) {
+    color: var(--brand-color);
+  }
+
   .text-field {
     @apply w-full min-w-0 rounded-xl border-2 border-transparent bg-slate-50 px-4 py-3 text-sm transition-[border-color];
     color: var(--text-main);
@@ -60,13 +68,13 @@
   }
 }
 
-/* 定义转一圈的动画 */
+/* 逆时针转一圈 */
 @keyframes spinOneTurn {
   from {
     transform: rotate(0deg);
   }
   to {
-    transform: rotate(360deg);
+    transform: rotate(-360deg);
   }
 }
 

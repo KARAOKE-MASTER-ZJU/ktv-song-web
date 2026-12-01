@@ -3,7 +3,7 @@ import { computed, ref, watch, type PropType } from "vue";
 import type { RemoteSong } from "@/types/remote";
 import ControlPanel from "@/components/remote/ControlPanel.vue";
 import ControlRange from "@/components/remote/ControlRange.vue";
-import { Pause, Play, RotateCw, SkipBack, SkipForward } from "@lucide/vue";
+import { Pause, Play, RotateCcw, SkipBack, SkipForward } from "@lucide/vue";
 
 const props = defineProps({
   song: { type: Object as PropType<RemoteSong | null>, default: null },
@@ -76,7 +76,7 @@ const formatTime = (seconds: number | null) => {
         :disabled="disabled || !song"
         @click="recastSong"
       >
-        <RotateCw
+        <RotateCcw
           :stroke-width="2.5"
           aria-hidden="true"
           :key="recastVersion"
