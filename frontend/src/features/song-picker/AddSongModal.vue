@@ -21,19 +21,14 @@
         <div class="space-y-1">
           <label class="modal-label"> Bilibili KTV 搜索 </label>
           <div class="flex gap-2">
-            <input
+            <TextField
               name="bilibili_search_keyword"
               autocomplete="on"
-              :value="searchKeyword"
-              @input="
-                $emit(
-                  'update:searchKeyword',
-                  ($event.target as HTMLInputElement).value,
-                )
-              "
-              @keyup.enter="$emit('search')"
-              class="modal-search-input flex-1 px-4 py-3 rounded-2xl border-2 border-transparent transition-[border-color] text-sm"
+              :model-value="searchKeyword"
+              class="flex-1"
               placeholder="输入歌名或歌曲关键词"
+              @update:model-value="$emit('update:searchKeyword', $event)"
+              @keyup.enter="$emit('search')"
             />
             <button
               @click="$emit('search')"
@@ -47,12 +42,13 @@
 
         <div class="space-y-1">
           <label class="modal-label"> 智能提取 (粘贴B站分享文案) </label>
-          <textarea
-            :value="autoInput"
-            @input="onAutoInput"
-            class="modal-textarea"
+          <TextField
+            as="textarea"
+            :model-value="autoInput"
+            class="h-24 resize-none"
             placeholder="在这里粘贴..."
-          ></textarea>
+            @update:model-value="onAutoInput"
+          />
         </div>
 
         <div class="relative flex items-center justify-center py-2">
@@ -64,27 +60,17 @@
         </div>
 
         <div class="space-y-3">
-          <input
-            :value="form.title"
-            @input="
-              $emit('update:form', {
-                ...form,
-                title: ($event.target as HTMLInputElement).value,
-              })
-            "
-            class="modal-input"
+          <TextField
+            :model-value="form.title"
             placeholder="歌曲标题"
-          />
-          <input
-            :value="form.url"
-            @input="
-              $emit('update:form', {
-                ...form,
-                url: ($event.target as HTMLInputElement).value,
-              })
+            @update:model-value="
+              $emit('update:form', { ...form, title: $event })
             "
-            class="modal-input"
+          />
+          <TextField
+            :model-value="form.url"
             placeholder="跳转链接"
+            @update:model-value="$emit('update:form', { ...form, url: $event })"
           />
         </div>
 
@@ -103,6 +89,7 @@
 </template>
 
 <script setup lang="ts">
+import TextField from "@/components/TextField.vue";
 import type { PropType } from "vue";
 import type { SongDraft } from "@/types/song";
 import ComfirmButton from "@/modals/components/ComfirmButton.vue";
@@ -141,8 +128,7 @@ const handleClearAll = () => {
   emit("update:form", { title: "", url: "" });
 };
 
-const onAutoInput = (event: Event) => {
-  const value = (event.target as HTMLTextAreaElement).value;
+const onAutoInput = (value: string) => {
   emit("update:autoInput", value);
   emit("auto-recognize", value);
 };
@@ -164,30 +150,6 @@ const onAutoInput = (event: Event) => {
 .clear-btn:hover {
   color: var(--brand-color);
   background-color: var(--brand-color-bg);
-  border-color: var(--brand-color-light);
-}
-
-.modal-textarea {
-  @apply w-full px-4 py-3 rounded-2xl border-2 border-transparent transition-[border-color] text-sm h-24 resize-none;
-  background-color: var(--brand-color-bg);
-}
-
-.modal-textarea:focus {
-  border-color: var(--brand-color-light);
-}
-
-.modal-input {
-  @apply w-full px-4 py-3 bg-slate-50 rounded-xl transition-shadow text-sm;
-}
-
-.modal-input:focus {
-  box-shadow: inset 0 0 0 2px var(--brand-color-light);
-}
-
-.modal-search-input {
-  background-color: var(--brand-color-bg);
-}
-.modal-search-input:focus {
   border-color: var(--brand-color-light);
 }
 

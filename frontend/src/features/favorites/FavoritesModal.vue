@@ -28,17 +28,12 @@
         </div>
 
         <div class="search-section">
-          <input
-            :value="searchQuery"
-            @input="
-              $emit(
-                'update:searchQuery',
-                ($event.target as HTMLInputElement).value,
-              )
-            "
-            type="text"
+          <TextField
+            :model-value="searchQuery"
+            outlined
+            class="bg-slate-50 py-2"
             placeholder="搜索收藏的歌曲..."
-            class="search-input"
+            @update:model-value="$emit('update:searchQuery', $event)"
           />
           <div
             v-if="searchQuery"
@@ -116,6 +111,7 @@
 </template>
 
 <script setup lang="ts">
+import TextField from "@/components/TextField.vue";
 import { BookmarkMinus, BookmarkPlus, Plus, SquarePen, X } from "@lucide/vue";
 import { ref, type PropType } from "vue";
 import { useBackdropClose } from "@/composables/useBackdropClose";
@@ -180,19 +176,6 @@ const { onBackdropPointerDown, onBackdropClick } = useBackdropClose(() =>
 /* === 搜索框样式 === */
 .search-section {
   @apply mb-4 relative;
-}
-
-.search-input {
-  @apply w-full px-4 py-2 rounded-xl text-sm border transition-all;
-  background-color: #f8fafc;
-  border-color: var(--border-base);
-  color: var(--text-main);
-}
-
-.search-input:focus {
-  background-color: white;
-  border-color: var(--brand-color);
-  box-shadow: 0 0 0 3px rgba(var(--brand-color-rgb), 0.1);
 }
 
 .search-clear-btn {

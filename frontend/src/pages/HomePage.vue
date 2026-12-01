@@ -16,9 +16,8 @@
       </header>
 
       <div class="space-y-4">
-        <input
+        <TextField
           v-model.trim="roomInput"
-          type="text"
           maxlength="10"
           class="room-code-input"
           placeholder="88888"
@@ -81,6 +80,7 @@
 </template>
 
 <script setup lang="ts">
+import TextField from "@/components/TextField.vue";
 import { ref } from "vue";
 import { useRouter } from "vue-router";
 import {
@@ -164,12 +164,13 @@ const joinRoom = async () => {
 @reference "tailwindcss";
 
 .room-code-input {
-  @apply w-full rounded-xl border-4 border-transparent px-6 py-5 text-center text-4xl font-bold tracking-widest text-slate-700 transition-[border-color];
+  @apply border-4 px-6 py-5 text-center text-4xl font-bold tracking-widest text-slate-700;
+  --text-field-focus-color: color-mix(
+    in oklab,
+    var(--brand-color) 20%,
+    transparent
+  );
   background-color: #dddddb;
-}
-
-.room-code-input:focus {
-  border-color: color-mix(in oklab, var(--brand-color) 20%, transparent);
 }
 
 .room-code-input::placeholder {

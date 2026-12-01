@@ -16,18 +16,13 @@
           <p class="modal-subtitle">让大家知道是谁点的歌吧！</p>
         </div>
 
-        <input
-          :value="tempNickname"
-          @input="
-            $emit(
-              'update:tempNickname',
-              ($event.target as HTMLInputElement).value,
-            )
-          "
-          @keyup.enter="handleSave"
-          class="nickname-input"
+        <TextField
+          :model-value="tempNickname ?? ''"
+          class="px-6 py-4 text-center text-lg font-bold"
           placeholder="输入昵称..."
-          autoFocus
+          autofocus
+          @update:model-value="$emit('update:tempNickname', $event)"
+          @keyup.enter="handleSave"
         />
 
         <ComfirmButton
@@ -44,6 +39,7 @@
 </template>
 
 <script setup lang="ts">
+import TextField from "@/components/TextField.vue";
 import { UserRound } from "@lucide/vue";
 import type { PropType } from "vue";
 import ComfirmButton from "@/modals/components/ComfirmButton.vue";
@@ -113,19 +109,6 @@ const handleSave = () => {
 .modal-subtitle {
   @apply text-sm;
   color: var(--text-sub);
-}
-
-/* === 输入框 === */
-.nickname-input {
-  @apply w-full px-6 py-4 rounded-2xl text-center text-lg font-bold transition-all border-2 border-transparent;
-  background-color: #f8fafc;
-  color: var(--text-main);
-}
-
-.nickname-input:focus {
-  background-color: white;
-  border-color: var(--brand-color-light);
-  box-shadow: 0 0 0 4px rgba(var(--brand-color-rgb), 0.1);
 }
 
 .primary-shadow-lg {

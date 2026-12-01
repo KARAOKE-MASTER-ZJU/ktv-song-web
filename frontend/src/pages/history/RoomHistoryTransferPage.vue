@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TextField from "@/components/TextField.vue";
 import HistoryPageLayout from "@/pages/history/HistoryPageLayout.vue";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import ComfirmButton from "@/modals/components/ComfirmButton.vue";
@@ -146,14 +147,15 @@ async function copyRooms() {
       <label for="room-uuids" class="block text-sm font-bold text-slate-700"
         >通过 UUID 导入房间</label
       >
-      <textarea
+      <TextField
         id="room-uuids"
+        as="textarea"
         v-model="input"
         :disabled="busy"
         rows="3"
         placeholder="粘贴 UUID，多个可用换行或逗号分隔"
-        class="w-full min-w-0 resize-y p-4 bg-[#DDDDDB] rounded-xl text-sm text-slate-700 focus:ring-2 focus:ring-(--brand-color)/30"
-      ></textarea>
+        class="resize-y bg-[#DDDDDB] p-4 text-slate-700"
+      />
       <ComfirmButton
         class="px-4 disabled:opacity-50 disabled:cursor-not-allowed"
         type="primary"

@@ -12,20 +12,12 @@
         <div class="modal-form-space">
           <div class="input-group">
             <label class="input-label">歌曲名称</label>
-            <input
-              v-model="localForm.title"
-              class="modal-input"
-              placeholder="输入标题..."
-            />
+            <TextField v-model="localForm.title" placeholder="输入标题..." />
           </div>
 
           <div class="input-group">
             <label class="input-label">跳转链接</label>
-            <input
-              v-model="localForm.url"
-              class="modal-input"
-              placeholder="https://..."
-            />
+            <TextField v-model="localForm.url" placeholder="https://..." />
           </div>
         </div>
 
@@ -52,6 +44,7 @@
 </template>
 
 <script setup lang="ts">
+import TextField from "@/components/TextField.vue";
 import { ref, watch, type PropType } from "vue";
 import type { SongDraft } from "@/types/song";
 import ComfirmButton from "@/modals/components/ComfirmButton.vue";
@@ -119,20 +112,6 @@ const handleSave = () => {
 .input-label {
   @apply text-xs font-bold ml-1 uppercase mb-1;
   color: var(--text-sub);
-}
-
-.modal-input {
-  /* 输入框样式 */
-  @apply w-full px-4 py-3 rounded-xl transition-all border-2 border-transparent;
-  background-color: #f8fafc; /* 对齐偏淡的底色 */
-  color: var(--text-main);
-}
-
-.modal-input:focus {
-  /* 聚焦状态：对齐主题色环 */
-  background-color: white;
-  border-color: var(--brand-color-light);
-  box-shadow: 0 0 0 4px rgba(var(--brand-color-rgb), 0.1);
 }
 
 .modal-actions {

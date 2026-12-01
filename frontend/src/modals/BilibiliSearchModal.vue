@@ -26,19 +26,14 @@
         </div>
 
         <div class="flex flex-col sm:flex-row gap-2">
-          <input
+          <TextField
             name="bilibili_search_keyword"
             autocomplete="on"
-            :value="searchKeyword"
-            @input="
-              $emit(
-                'update:searchKeyword',
-                ($event.target as HTMLInputElement).value,
-              )
-            "
-            @keyup.enter="$emit('search')"
-            class="modal-search-input flex-1 px-4 py-3 rounded-2xl border-2 border-transparent transition-[border-color] text-sm"
+            :model-value="searchKeyword"
+            class="flex-1"
             placeholder="输入歌名或歌曲关键词"
+            @update:model-value="$emit('update:searchKeyword', $event)"
+            @keyup.enter="$emit('search')"
           />
           <button
             @click="$emit('search')"
@@ -157,6 +152,7 @@
 </template>
 
 <script setup lang="ts">
+import TextField from "@/components/TextField.vue";
 import type { PropType } from "vue";
 import { useBackdropClose } from "@/composables/useBackdropClose";
 import type {
@@ -207,13 +203,6 @@ const onImgError = (event: Event, item: BilibiliSearchVideo) => {
 .modal-close-btn:hover {
   color: var(--brand-color);
   background-color: var(--brand-color-bg);
-}
-
-.modal-search-input {
-  background-color: var(--brand-color-bg);
-}
-.modal-search-input:focus {
-  border-color: var(--brand-color-light);
 }
 
 .modal-search-btn {

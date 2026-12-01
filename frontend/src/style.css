@@ -33,6 +33,20 @@
 }
 
 @layer components {
+  .text-field {
+    @apply w-full min-w-0 rounded-xl border-2 border-transparent bg-slate-50 px-4 py-3 text-sm transition-[border-color];
+    color: var(--text-main);
+  }
+
+  .text-field--outlined {
+    @apply bg-white;
+    border-color: var(--border-base);
+  }
+
+  .text-field:focus {
+    border-color: var(--text-field-focus-color, var(--brand-color-light));
+  }
+
   .page-surface {
     @apply rounded-xl border-4 border-slate-100 bg-(--brand-color-bg)/95 shadow-2xl backdrop-blur-sm;
   }

@@ -17,20 +17,21 @@
         <slot>{{ modelValue || "未设置" }}</slot>
       </div>
 
-      <input
+      <TextField
         v-else
         ref="inputRef"
         v-model="editValue"
-        type="text"
-        class="setting-text-input"
+        outlined
+        class="px-3 py-1"
         @blur="handleBlur"
-        @keyup.enter="($event.target as HTMLInputElement).blur()"
+        @keyup.enter="inputRef?.blur()"
       />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import TextField, { type TextFieldHandle } from "@/components/TextField.vue";
 import { ref, nextTick } from "vue";
 
 const props = defineProps({
@@ -42,7 +43,7 @@ const emit = defineEmits<{ "update:modelValue": [value: string] }>();
 
 const isEditing = ref(false);
 const editValue = ref("");
-const inputRef = ref<HTMLInputElement | null>(null);
+const inputRef = ref<TextFieldHandle | null>(null);
 
 const startEdit = () => {
   editValue.value = props.modelValue;
@@ -71,12 +72,6 @@ const handleBlur = () => {
   --st-action-color: var(--brand-color); /* 操作按钮颜色 */
   --st-value-color: var(--text-main); /* 展示值文字颜色 */
 
-  /* === 2. 输入框变量 === */
-  --st-input-bg: white;
-  --st-input-border: var(--border-base);
-  --st-input-focus: var(--brand-color);
-  --st-input-text: var(--text-main);
-
   @apply p-4 rounded-2xl border transition-all;
   background-color: var(--st-bg);
   border-color: var(--st-border);
@@ -103,18 +98,5 @@ const handleBlur = () => {
 .setting-text-display {
   @apply py-1;
   color: var(--st-value-color);
-}
-
-.setting-text-input {
-  @apply w-full rounded-xl px-3 py-1 shadow-sm border transition-all;
-  background-color: var(--st-input-bg);
-  border-color: var(--st-input-border);
-  color: var(--st-input-text);
-}
-
-.setting-text-input:focus {
-  /* 聚焦时边框色对齐主题色 */
-  border-color: var(--st-input-focus);
-  box-shadow: 0 0 0 2px rgba(var(--brand-color-rgb), 0.1);
 }
 </style>
