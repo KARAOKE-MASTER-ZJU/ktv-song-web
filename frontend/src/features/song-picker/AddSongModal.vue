@@ -30,13 +30,14 @@
               @update:model-value="$emit('update:searchKeyword', $event)"
               @keyup.enter="$emit('search')"
             />
-            <button
-              @click="$emit('search')"
-              class="modal-search-btn shrink-0 px-4 py-3 rounded-xl text-white text-sm font-bold transition disabled:opacity-50"
+            <ComfirmButton
+              type="primary"
+              class="shrink-0 px-4 text-sm disabled:opacity-50"
               :disabled="searchLoading"
+              @click="$emit('search')"
             >
               {{ searchLoading ? "搜索中" : "搜索" }}
-            </button>
+            </ComfirmButton>
           </div>
         </div>
 
@@ -150,12 +151,5 @@ const onAutoInput = (value: string) => {
   color: var(--brand-color);
   background-color: var(--brand-color-bg);
   border-color: var(--brand-color-light);
-}
-
-.modal-search-btn {
-  background-color: var(--brand-color);
-}
-.modal-search-btn:hover {
-  background-color: var(--brand-color-dark);
 }
 </style>
