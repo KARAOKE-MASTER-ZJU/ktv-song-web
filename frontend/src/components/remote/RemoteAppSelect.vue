@@ -2,7 +2,7 @@
 import { computed, ref, type PropType } from "vue";
 import type { RemoteAppOption } from "@/types/remote";
 import { Pencil, RotateCw } from "@lucide/vue";
-import { useBackdropClose } from "@/composables/useBackdropClose";
+import BaseModal from "@/modals/components/BaseModal.vue";
 
 const props = defineProps({
   modelValue: { type: String, default: "" },
@@ -14,7 +14,7 @@ const emit = defineEmits<{
   select: [appId: string];
   refresh: [];
 }>();
-const dialog = ref<HTMLDialogElement | null>(null);
+const pickerTitle = "选择投屏 App";
 const expanded = ref(false);
 const refreshVersion = ref(0);
 const refreshAnimating = ref(false);
@@ -22,20 +22,15 @@ const selectedApp = computed(() =>
   props.apps.find((app) => app.id === props.modelValue),
 );
 
-const { onBackdropPointerDown, onBackdropClick } = useBackdropClose(() =>
-  dialog.value?.close(),
-);
-
-function openPicker() {
+function closePicker() {
+  expanded.value = false;
   refreshAnimating.value = false;
-  dialog.value?.showModal();
-  expanded.value = true;
 }
 
 function selectApp(appId: string) {
   emit("update:modelValue", appId);
   emit("select", appId);
-  dialog.value?.close();
+  closePicker();
 }
 
 function refreshApps() {
@@ -60,27 +55,21 @@ function finishRefreshAnimation(event: AnimationEvent) {
       aria-haspopup="dialog"
       aria-controls="remote-app-dialog"
       :aria-expanded="expanded"
-      @click="openPicker"
+      @click="expanded = true"
     >
-      <span>{{ selectedApp?.name || "选择投屏 App" }}</span>
+      <span>{{ selectedApp?.name || pickerTitle }}</span>
       <Pencil aria-hidden="true" />
     </button>
   </div>
   <Teleport to="body">
-    <dialog
-      ref="dialog"
+    <BaseModal
       id="remote-app-dialog"
-      class="remote-app-dialog"
-      aria-labelledby="remote-app-dialog-title"
-      @close="
-        expanded = false;
-        refreshAnimating = false;
-      "
-      @pointerdown="onBackdropPointerDown"
-      @click="onBackdropClick"
+      :open="expanded"
+      :label="pickerTitle"
+      @close="closePicker"
     >
       <header class="remote-app-dialog-header">
-        <h2 id="remote-app-dialog-title">选择投屏 App</h2>
+        <h2>{{ pickerTitle }}</h2>
         <button
           type="button"
           class="remote-app-refresh"
@@ -118,13 +107,9 @@ function finishRefreshAnimation(event: AnimationEvent) {
           >
         </p>
       </div>
-      <button
-        type="button"
-        class="remote-dialog-cancel"
-        @click="dialog?.close()"
-      >
+      <button type="button" class="remote-dialog-cancel" @click="closePicker">
         取消
       </button>
-    </dialog>
+    </BaseModal>
   </Teleport>
 </template>

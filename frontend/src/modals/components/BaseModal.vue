@@ -6,6 +6,7 @@ const props = withDefaults(
   defineProps<{
     open: boolean;
     label: string;
+    id?: string;
     dismissible?: boolean;
   }>(),
   { dismissible: true },
@@ -52,6 +53,7 @@ function closeDialog(element: Element) {
       v-if="open"
       ref="dialog"
       class="base-modal-mask"
+      :id="id"
       :aria-label="label"
       @cancel.prevent="requestClose"
       @pointerdown="onBackdropPointerDown"
