@@ -9,23 +9,50 @@
       <div class="modal-container">
         <div class="modal-header">
           <h3 class="modal-title">我的收藏 ({{ favorites.length }})</h3>
-          <div class="flex gap-1">
+          <div class="flex shrink-0 items-center gap-1">
             <button
               @click="$emit('add-new')"
               class="icon-btn-brand"
               title="新增收藏"
             >
-              <BookmarkPlus :size="20" :stroke-width="2.5" aria-hidden="true" />
+              <BookmarkPlus :size="20" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              class="icon-btn-muted disabled:opacity-50"
+              aria-label="导出 JSON"
+              title="导出 JSON"
+              :disabled="favorites.length === 0"
+              @click="$emit('export')"
+            >
+              <Download :size="20" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              class="icon-btn-muted"
+              aria-label="导入 JSON"
+              title="导入 JSON"
+              @click="fileInput?.click()"
+            >
+              <Upload :size="20" aria-hidden="true" />
             </button>
             <button
               @click="$emit('update:modelValue', false)"
-              class="icon-btn-close"
+              class="icon-btn-muted"
               aria-label="关闭收藏"
             >
               <X :size="24" aria-hidden="true" />
             </button>
           </div>
         </div>
+
+        <input
+          type="file"
+          ref="fileInput"
+          class="hidden"
+          accept=".json"
+          @change="$emit('import', $event)"
+        />
 
         <div class="search-section">
           <TextField
@@ -84,31 +111,9 @@
           </div>
         </div>
 
-        <div class="modal-footer-actions">
-          <div class="flex gap-3">
-            <ComfirmButton
-              type="secondary"
-              class="flex-1 text-xs disabled:opacity-50"
-              :disabled="favorites.length === 0"
-              @click="$emit('export')"
-            >
-              导出 JSON
-            </ComfirmButton>
-            <ComfirmButton
-              type="secondary"
-              class="flex-1 text-xs"
-              @click="fileInput?.click()"
-            >
-              导入 JSON
-            </ComfirmButton>
-          </div>
-          <input
-            type="file"
-            ref="fileInput"
-            class="hidden"
-            accept=".json"
-            @change="$emit('import', $event)"
-          />
+        <div class="mt-4 flex shrink-0 gap-3">
+          <ComfirmButton type="secondary" class="flex-1">取消</ComfirmButton>
+          <ComfirmButton type="primary" class="flex-1">确认保存</ComfirmButton>
         </div>
       </div>
     </div>
@@ -118,7 +123,15 @@
 <script setup lang="ts">
 import TextField from "@/components/TextField.vue";
 import ComfirmButton from "@/modals/components/ComfirmButton.vue";
-import { BookmarkMinus, BookmarkPlus, Plus, SquarePen, X } from "@lucide/vue";
+import {
+  BookmarkMinus,
+  BookmarkPlus,
+  Download,
+  Plus,
+  SquarePen,
+  Upload,
+  X,
+} from "@lucide/vue";
 import { ref, type PropType } from "vue";
 import { useBackdropClose } from "@/composables/useBackdropClose";
 import type { FavoriteSong } from "@/types/song";
@@ -236,12 +249,12 @@ const { onBackdropPointerDown, onBackdropClick } = useBackdropClose(() =>
   filter: brightness(0.95);
 }
 
-.icon-btn-close {
+.icon-btn-muted {
   @apply p-1 transition-colors;
   color: var(--text-sub);
 }
 
-.icon-btn-close:hover {
+.icon-btn-muted:hover:not(:disabled) {
   color: var(--text-main);
 }
 
@@ -268,10 +281,6 @@ const { onBackdropPointerDown, onBackdropClick } = useBackdropClose(() =>
 .empty-state {
   @apply text-center py-10 text-sm;
   color: var(--text-sub);
-}
-
-.modal-footer-actions {
-  @apply mt-6 space-y-3;
 }
 
 /* 自定义滚动条对接主题色 */
