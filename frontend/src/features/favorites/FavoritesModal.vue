@@ -71,7 +71,7 @@
               </button>
               <button
                 @click="$emit('remove', fav)"
-                class="action-btn text-danger hover:bg-danger/5"
+                class="action-btn text-danger"
                 title="取消收藏"
               >
                 <BookmarkMinus :size="18" aria-hidden="true" />
@@ -86,16 +86,21 @@
 
         <div class="modal-footer-actions">
           <div class="flex gap-3">
-            <button
-              @click="$emit('export')"
+            <ComfirmButton
+              type="secondary"
+              class="flex-1 text-xs disabled:opacity-50"
               :disabled="favorites.length === 0"
-              class="footer-btn"
+              @click="$emit('export')"
             >
               导出 JSON
-            </button>
-            <button @click="fileInput?.click()" class="footer-btn">
+            </ComfirmButton>
+            <ComfirmButton
+              type="secondary"
+              class="flex-1 text-xs"
+              @click="fileInput?.click()"
+            >
               导入 JSON
-            </button>
+            </ComfirmButton>
           </div>
           <input
             type="file"
@@ -112,6 +117,7 @@
 
 <script setup lang="ts">
 import TextField from "@/components/TextField.vue";
+import ComfirmButton from "@/modals/components/ComfirmButton.vue";
 import { BookmarkMinus, BookmarkPlus, Plus, SquarePen, X } from "@lucide/vue";
 import { ref, type PropType } from "vue";
 import { useBackdropClose } from "@/composables/useBackdropClose";
@@ -200,7 +206,6 @@ const { onBackdropPointerDown, onBackdropClick } = useBackdropClose(() =>
 
 .fav-item:hover {
   border-color: var(--brand-color-light);
-  transform: translateY(-1px);
 }
 
 .fav-info {
@@ -224,7 +229,6 @@ const { onBackdropPointerDown, onBackdropClick } = useBackdropClose(() =>
 /* === 按钮通用样式 === */
 .icon-btn-brand {
   @apply p-1.5 rounded-xl transition-colors;
-  background-color: var(--brand-color-light);
   color: var(--brand-color);
 }
 
@@ -246,18 +250,8 @@ const { onBackdropPointerDown, onBackdropClick } = useBackdropClose(() =>
   color: var(--text-sub);
 }
 
-.action-btn:hover {
-  background-color: var(--brand-color-light);
-}
-
-.footer-btn {
-  @apply flex-1 py-2 text-xs font-bold rounded-xl transition-all disabled:opacity-50;
-  background-color: #f1f5f9;
-  color: var(--text-main);
-}
-
-.footer-btn:hover:not(:disabled) {
-  background-color: #e2e8f0;
+.action-btn:is(.text-brand, .text-danger):hover {
+  filter: brightness(0.8);
 }
 
 /* === 辅助类 === */
