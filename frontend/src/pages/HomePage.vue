@@ -164,7 +164,8 @@ const joinRoom = async () => {
 @reference "tailwindcss";
 
 .room-code-input {
-  @apply border-4 px-6 py-5 text-center text-4xl font-bold tracking-widest text-slate-700;
+  @apply px-7 py-6 text-center text-4xl font-bold tracking-widest text-slate-700;
+  --text-field-edge-width: 4px;
   --text-field-focus-color: color-mix(
     in oklab,
     var(--brand-color) 20%,
