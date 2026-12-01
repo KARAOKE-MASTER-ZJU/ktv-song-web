@@ -75,7 +75,7 @@ const indicatorStyle = computed(() => {
 }
 
 .segment-header {
-  @apply flex items-center justify-between mb-2;
+  @apply flex items-center justify-between;
 }
 
 .segment-title {
@@ -105,7 +105,7 @@ const indicatorStyle = computed(() => {
 }
 
 .segment-desc {
-  @apply text-[10px] text-left;
+  @apply mt-2 text-[10px] text-left;
   color: var(--text-sub);
 }
 </style>

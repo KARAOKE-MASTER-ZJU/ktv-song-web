@@ -53,7 +53,7 @@ onUnmounted(() => window.removeEventListener("storage", reload));
       v-else-if="!rooms.length"
       class="py-12 text-center text-sm text-slate-400"
     >
-      暂无历史房间，加入房间后会自动记录在这里。
+      暂无历史房间
     </p>
     <ul v-else class="mt-4 space-y-3">
       <li v-for="room in rooms" :key="room.uuid">

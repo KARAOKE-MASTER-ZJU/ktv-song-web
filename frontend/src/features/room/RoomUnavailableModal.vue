@@ -32,9 +32,6 @@ const title = "房间不存在或已失效";
       </div>
 
       <h2 class="room-not-found-title">{{ title }}</h2>
-      <p class="room-not-found-desc">
-        房间可能已被删除，或链接已失效。可以直接创建当前房间，或返回首页创建或加入其他房间。
-      </p>
       <p v-if="roomId" class="room-not-found-desc break-all">
         房间号：{{ roomId }}
       </p>

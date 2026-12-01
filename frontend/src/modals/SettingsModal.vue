@@ -22,7 +22,6 @@
 
             <SettingSegment
               title="默认跳转"
-              description="选择歌曲链接的打开方式"
               :options="jumpOptions"
               :model-value="draft.jumpMode"
               @update:model-value="(val) => (draft.jumpMode = val)"

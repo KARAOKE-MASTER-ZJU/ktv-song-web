@@ -91,7 +91,7 @@ function exportRooms() {
   link.download = "ktv-room-history.txt";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  message.value = `已导出 ${selected.value.length} 个房间 UUID，可复制文件内容导入。`;
+  message.value = `已导出 ${selected.value.length} 个房间 UUID。`;
 }
 
 async function copyRooms() {
@@ -123,7 +123,7 @@ async function copyRooms() {
           previousFocus.focus();
       }
     }
-    message.value = `已复制 ${count} 个房间 UUID 到剪贴板，可直接粘贴导入。`;
+    message.value = `已复制 ${count} 个房间 UUID 到剪贴板。`;
   } catch {
     message.value = "复制失败，请检查浏览器剪贴板权限，或使用“导出到文件”。";
   } finally {
@@ -139,9 +139,6 @@ async function copyRooms() {
       导入 / 导出房间
     </h1>
     <div class="h-1 w-14 bg-(--brand-color) rounded-full mt-3"></div>
-    <p class="text-sm text-slate-500 mt-4">
-      通过 UUID 导入房间，或导出所选记录，在其他设备继续查看。
-    </p>
 
     <form class="mt-6 space-y-3" @submit.prevent="importRooms">
       <label for="room-uuids" class="block text-sm font-bold text-slate-700"
@@ -211,7 +208,7 @@ async function copyRooms() {
       >
     </div>
     <p v-if="!rooms.length" class="py-12 text-center text-sm text-slate-400">
-      暂无历史房间，加入房间或导入 UUID 后会显示在这里。
+      暂无历史房间
     </p>
     <ul v-else class="mt-4 space-y-3">
       <li

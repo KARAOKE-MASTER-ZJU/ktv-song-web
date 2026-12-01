@@ -55,7 +55,8 @@ const syncLabels: Record<
 };
 const syncDisplay = computed(() => syncLabels[props.syncStatus]);
 
-const copyLinkStatus = ref("");
+const linkCopied = ref(false);
+let copyResetTimer: ReturnType<typeof setTimeout> | undefined;
 const helpUrl =
   "https://jcntv1iqoo5s.feishu.cn/wiki/Ytt1wNh88i6E9jkEndhcxNmYnBd";
 
@@ -64,7 +65,6 @@ const copyRoomLink = async () => {
 
   try {
     await navigator.clipboard.writeText(roomUrl);
-    copyLinkStatus.value = "已复制，可分享给别人点歌";
   } catch {
     const textArea = document.createElement("textarea");
     textArea.value = roomUrl;
@@ -75,13 +75,12 @@ const copyRoomLink = async () => {
     textArea.select();
     document.execCommand("copy");
     document.body.removeChild(textArea);
-    copyLinkStatus.value = "已复制，可分享给别人点歌";
   }
 
-  setTimeout(() => {
-    if (copyLinkStatus.value === "已复制，可分享给别人点歌") {
-      copyLinkStatus.value = "";
-    }
+  linkCopied.value = true;
+  if (copyResetTimer) clearTimeout(copyResetTimer);
+  copyResetTimer = setTimeout(() => {
+    linkCopied.value = false;
   }, 1500);
 };
 
@@ -142,14 +141,14 @@ const openHelp = () => {
         <button
           type="button"
           class="cursor-pointer shrink-0"
-          :class="['copy-link-btn', { copied: copyLinkStatus }]"
-          :aria-label="copyLinkStatus || '复制房间链接'"
-          :title="copyLinkStatus || '复制房间链接'"
+          :class="['copy-link-btn', { copied: linkCopied }]"
+          :aria-label="linkCopied ? '已复制房间链接' : '复制房间链接'"
+          :title="linkCopied ? '已复制房间链接' : '复制房间链接'"
           @click.stop="copyRoomLink"
         >
-          <Copy v-if="!copyLinkStatus" :size="14" aria-hidden="true" />
+          <Copy v-if="!linkCopied" :size="14" aria-hidden="true" />
           <CopyCheck v-else :size="14" aria-hidden="true" />
-          <span>{{ copyLinkStatus ? "已复制" : "分享" }}</span>
+          <span>{{ linkCopied ? "已复制" : "分享" }}</span>
         </button>
         <div
           class="ml-auto shrink-0 px-2 py-0.5 rounded-xl border flex items-center gap-1.5 transition-all shadow-sm bg-slate-50 border-slate-200"
@@ -176,9 +175,6 @@ const openHelp = () => {
       </div>
       <p v-if="roomUuid" class="text-[10px] text-slate-400 break-all mt-1">
         UUID: {{ roomUuid }}
-      </p>
-      <p class="copy-link-hint">
-        {{ copyLinkStatus || "复制后可发到聊天软件，邀请别人来点歌" }}
       </p>
     </div>
   </header>
@@ -213,11 +209,6 @@ const openHelp = () => {
   background-color: var(--brand-color);
   border-color: var(--brand-color);
   color: white;
-}
-
-.copy-link-hint {
-  @apply mt-1 text-[10px] transition-colors;
-  color: var(--text-sub);
 }
 
 .btn-host {
