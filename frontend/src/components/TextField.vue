@@ -19,7 +19,6 @@ export default defineComponent({
       type: String as PropType<"input" | "textarea">,
       default: "input",
     },
-    outlined: Boolean,
     modelValue: { type: String, default: "" },
     modelModifiers: Object as PropType<Record<string, boolean>>,
   },
@@ -39,7 +38,7 @@ export default defineComponent({
       withDirectives(
         h(props.as, {
           ref: field,
-          class: ["text-field", props.outlined && "text-field--outlined"],
+          class: "text-field",
           "onUpdate:modelValue": (value: string) =>
             emit("update:modelValue", value),
         }),

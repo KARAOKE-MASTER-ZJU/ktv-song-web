@@ -21,8 +21,7 @@
         v-else
         ref="inputRef"
         v-model="editValue"
-        outlined
-        class="px-3 py-1"
+        class="bg-white px-3 py-1"
         @blur="handleBlur"
         @keyup.enter="inputRef?.blur()"
       />

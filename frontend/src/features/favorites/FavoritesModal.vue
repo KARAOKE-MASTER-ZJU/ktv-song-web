@@ -57,8 +57,7 @@
         <div class="search-section">
           <TextField
             :model-value="searchQuery"
-            outlined
-            class="bg-slate-50 py-2"
+            class="py-2"
             placeholder="搜索收藏的歌曲..."
             @update:model-value="$emit('update:searchQuery', $event)"
           />

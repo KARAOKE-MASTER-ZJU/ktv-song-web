@@ -164,13 +164,16 @@ const joinRoom = async () => {
 
 .room-code-input {
   @apply px-7 py-6 text-center text-4xl font-bold tracking-widest text-slate-700;
-  --text-field-edge-width: 4px;
   --text-field-focus-color: color-mix(
     in oklab,
     var(--brand-color) 20%,
     transparent
   );
   background-color: #dddddb;
+}
+
+.room-code-input:focus {
+  --text-field-edge-width: 4px;
 }
 
 .room-code-input::placeholder {
