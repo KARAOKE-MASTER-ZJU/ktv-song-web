@@ -3,9 +3,11 @@ import { computed, onUnmounted, reactive, ref } from "vue";
 import {
   bilibiliPartKey,
   bilibiliPartKeyFromUrl,
+  getBilibiliVideoUrl,
 } from "@/features/bilibili/bilibiliLinks";
 import { useBilibiliSearch } from "@/features/bilibili/useBilibiliSearch";
 import ComfirmButton from "@/modals/components/ComfirmButton.vue";
+import type { RoomSettings } from "@/types";
 import type { BilibiliSearchVideo, BilibiliVideoPart } from "@/types/bilibili";
 import type { FavoriteSong, Song, SongDraft } from "@/types/song";
 import LibrarySearchField from "./LibrarySearchField.vue";
@@ -20,6 +22,7 @@ const props = defineProps<{
   enqueue: (draft: SongDraft, notify: boolean) => Promise<boolean>;
   openPreview: (url: string) => void;
   instrumentalWarningEnabled: boolean;
+  jumpMode: RoomSettings["jumpMode"];
 }>();
 const emit = defineEmits<{
   manageFavorites: [];
@@ -73,7 +76,6 @@ const {
   enqueue: (draft) => props.enqueue(draft, !collection.value),
   instrumentalWarningEnabled: () => props.instrumentalWarningEnabled,
   openPreview: (url) => props.openPreview(url),
-  previewHint: "可点击封面到 B 站确认。",
 });
 
 const form = ref<HTMLFormElement>();
@@ -126,7 +128,7 @@ function onEnter(event: KeyboardEvent) {
 }
 
 function clearSearch() {
-  reset({ clearLoading: true });
+  reset();
   submittedQuery.value = "";
 }
 
@@ -205,6 +207,9 @@ onUnmounted(clearSearch);
           v-for="item in results"
           :key="item.bvid"
           :title="item.title"
+          :preview-href="
+            getBilibiliVideoUrl(item.bvid, firstPage(item), jumpMode)
+          "
           :cover="item.pic"
           :cover-proxy="item.picProxy"
           :metadata="metadata(item)"
@@ -240,6 +245,9 @@ onUnmounted(clearSearch);
       :cover="collection.pic"
       :cover-proxy="collection.picProxy"
       :parts="collection.parts"
+      :part-href="
+        (page) => getBilibiliVideoUrl(collection!.bvid, page, jumpMode)
+      "
       :is-picked="(page) => picked.has(bilibiliPartKey(collection!.bvid, page))"
       :is-pending="
         (page) => pending.has(bilibiliPartKey(collection!.bvid, page))
@@ -257,7 +265,6 @@ onUnmounted(clearSearch);
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  background: white;
 }
 
 .library-header {

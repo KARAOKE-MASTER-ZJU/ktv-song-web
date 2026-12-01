@@ -6,6 +6,7 @@ import type { BilibiliVideoPart } from "@/types/bilibili";
 import LibrarySearchField from "./LibrarySearchField.vue";
 import LibrarySongAction from "./LibrarySongAction.vue";
 import LibrarySongCover from "./LibrarySongCover.vue";
+import LibrarySongTitleLink from "./LibrarySongTitleLink.vue";
 
 const props = defineProps<{
   title: string;
@@ -13,6 +14,7 @@ const props = defineProps<{
   cover: string;
   coverProxy?: string;
   parts: BilibiliVideoPart[];
+  partHref: (page: number) => string;
   isPicked: (page: number) => boolean;
   isPending: (page: number) => boolean;
   selectPart: (part: BilibiliVideoPart) => Promise<boolean | null>;
@@ -173,7 +175,14 @@ async function add(part: BilibiliVideoPart) {
         @preview="emit('preview')"
       />
       <div class="sheet-heading">
-        <h1 :id="titleId">{{ title }}</h1>
+        <h1 :id="titleId">
+          <LibrarySongTitleLink
+            class="collection-title"
+            :href="partHref(parts[0]?.page ?? 1)"
+          >
+            {{ title }}
+          </LibrarySongTitleLink>
+        </h1>
         <p>
           {{ [metadata, `共 ${parts.length} 首`].filter(Boolean).join(" · ") }}
         </p>
@@ -200,7 +209,9 @@ async function add(part: BilibiliVideoPart) {
           <span class="part-index">{{
             String(part.page).padStart(2, "0")
           }}</span>
-          <span class="part-title">{{ part.part }}</span>
+          <LibrarySongTitleLink class="part-title" :href="partHref(part.page)">
+            {{ part.part }}
+          </LibrarySongTitleLink>
           <LibrarySongAction
             :title="part.part"
             :picked="isPicked(part.page)"
@@ -332,8 +343,9 @@ async function add(part: BilibiliVideoPart) {
   padding: 4px 16px 12px;
 }
 
-.sheet-heading h1,
+.collection-title,
 .sheet-heading p {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -396,6 +408,8 @@ async function add(part: BilibiliVideoPart) {
 }
 
 .part-title {
+  justify-self: start;
+  max-width: 100%;
   overflow-wrap: anywhere;
   font-size: 15px;
   font-weight: 600;

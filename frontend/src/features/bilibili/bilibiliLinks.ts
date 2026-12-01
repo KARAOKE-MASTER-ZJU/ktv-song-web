@@ -28,6 +28,18 @@ const isBilibiliWebLink = (link: string) => {
 export const bilibiliPartKey = (bvid: string, page: number) =>
   `BV${bvid.slice(2)}:${page}`;
 
+export function getBilibiliVideoUrl(
+  bvid: string,
+  page: number,
+  mode: RoomSettings["jumpMode"],
+) {
+  const id = encodeURIComponent(bvid);
+  const part = Number.isSafeInteger(page) && page > 0 ? page : 1;
+  return mode === "app"
+    ? `bilibili://video/${id}?page=${part - 1}`
+    : `https://m.bilibili.com/video/${id}?unique_k=0&p=${part}`;
+}
+
 export function bilibiliPartKeyFromUrl(link: string) {
   const raw = link.trim();
   if (!raw) return null;

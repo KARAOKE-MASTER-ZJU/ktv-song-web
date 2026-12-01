@@ -2,9 +2,11 @@
 import { ChevronRight } from "@lucide/vue";
 import LibrarySongAction from "./LibrarySongAction.vue";
 import LibrarySongCover from "./LibrarySongCover.vue";
+import LibrarySongTitleLink from "./LibrarySongTitleLink.vue";
 
 defineProps<{
   title: string;
+  previewHref: string;
   cover: string;
   coverProxy?: string;
   metadata: string;
@@ -31,21 +33,24 @@ function openParts(event: MouseEvent) {
       :title="title"
       @preview="emit('preview')"
     />
-    <component
-      :is="partCount > 1 ? 'button' : 'div'"
-      class="row-details"
-      :type="partCount > 1 ? 'button' : undefined"
-      :aria-haspopup="partCount > 1 ? 'dialog' : undefined"
-      @click="openParts"
-    >
-      <span class="song-info">
-        <span class="song-title">{{ title }}</span>
+    <div class="row-details">
+      <div class="song-info">
+        <LibrarySongTitleLink class="song-title" :href="previewHref">
+          {{ title }}
+        </LibrarySongTitleLink>
         <span v-if="metadata" class="song-meta">{{ metadata }}</span>
-      </span>
-      <span v-if="partCount > 1" class="part-count">
+      </div>
+      <button
+        v-if="partCount > 1"
+        type="button"
+        class="part-count"
+        aria-haspopup="dialog"
+        :aria-label="`${title}，选择分 P（${partCount}P）`"
+        @click="openParts"
+      >
         {{ partCount }}P
         <ChevronRight :size="14" aria-hidden="true" />
-      </span>
+      </button>
       <LibrarySongAction
         v-else
         :title="title"
@@ -53,7 +58,7 @@ function openParts(event: MouseEvent) {
         :pending="pending"
         @select="emit('select')"
       />
-    </component>
+    </div>
   </li>
 </template>
 
@@ -88,19 +93,16 @@ function openParts(event: MouseEvent) {
   text-align: start;
 }
 
-.collection .row-details {
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-/* 让合集按钮覆盖整行，封面仍是独立的预览按钮。 */
-.collection .row-details::after {
+/* 合集按钮覆盖行内空白，封面和标题保留各自的预览入口。 */
+.part-count::after {
   position: absolute;
   inset: 0;
   content: "";
 }
 
-.collection .row-cover {
+.collection .row-cover,
+.collection .song-title {
+  position: relative;
   z-index: 1;
 }
 
@@ -121,6 +123,8 @@ function openParts(event: MouseEvent) {
   font-size: 15px;
   font-weight: 700;
   line-height: 1.32;
+  justify-self: start;
+  max-width: 100%;
 }
 
 .song-meta {
@@ -136,10 +140,13 @@ function openParts(event: MouseEvent) {
   align-items: center;
   justify-content: flex-end;
   gap: 3px;
+  min-height: 44px;
+  border-radius: 4px;
   color: var(--color-slate-500);
   font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  cursor: pointer;
 }
 
 .part-count svg {
@@ -151,7 +158,7 @@ function openParts(event: MouseEvent) {
     background: var(--color-slate-50);
   }
 
-  .collection .row-details:hover .part-count {
+  .part-count:hover {
     color: var(--brand-color);
   }
 }

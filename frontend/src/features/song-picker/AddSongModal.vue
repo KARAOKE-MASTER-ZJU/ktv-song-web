@@ -19,29 +19,6 @@
         </div>
 
         <div class="space-y-1">
-          <label class="modal-label"> Bilibili KTV 搜索 </label>
-          <div class="flex gap-2">
-            <TextField
-              name="bilibili_search_keyword"
-              autocomplete="on"
-              :model-value="searchKeyword"
-              class="flex-1"
-              placeholder="输入歌名或歌曲关键词"
-              @update:model-value="$emit('update:searchKeyword', $event)"
-              @keyup.enter="$emit('search')"
-            />
-            <ComfirmButton
-              type="primary"
-              class="shrink-0 px-4 text-sm disabled:opacity-50"
-              :disabled="searchLoading"
-              @click="$emit('search')"
-            >
-              {{ searchLoading ? "搜索中" : "搜索" }}
-            </ComfirmButton>
-          </div>
-        </div>
-
-        <div class="space-y-1">
           <label class="modal-label"> 智能提取 (粘贴B站分享文案) </label>
           <TextField
             as="textarea"
@@ -98,8 +75,6 @@ import { useBackdropClose } from "@/composables/useBackdropClose";
 const props = defineProps({
   modelValue: Boolean, // 控制显隐
   isAddingToFavorites: Boolean, // 模式切换
-  searchKeyword: String,
-  searchLoading: Boolean,
   autoInput: String, // 自动输入的内容
   form: { type: Object as PropType<SongDraft>, required: true },
 });
@@ -107,10 +82,8 @@ const props = defineProps({
 const emit = defineEmits<{
   "update:modelValue": [visible: boolean];
   "update:isAddingToFavorites": [addingToFavorites: boolean];
-  "update:searchKeyword": [keyword: string];
   "update:autoInput": [value: string];
   "update:form": [form: SongDraft];
-  search: [];
   "auto-recognize": [value: string];
   submit: [];
 }>();

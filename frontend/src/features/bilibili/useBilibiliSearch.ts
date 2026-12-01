@@ -1,5 +1,8 @@
 import { ref } from "vue";
-import { normalizeBilibiliTitle } from "@/features/bilibili/bilibiliLinks";
+import {
+  getBilibiliVideoUrl,
+  normalizeBilibiliTitle,
+} from "@/features/bilibili/bilibiliLinks";
 import type {
   BilibiliPartSelection,
   BilibiliSearchResponse,
@@ -12,15 +15,7 @@ interface BilibiliSearchOptions {
   enqueue: (draft: SongDraft) => Promise<boolean>;
   instrumentalWarningEnabled: () => boolean;
   openPreview: (url: string) => void;
-  previewHint?: string;
-  onResults?: () => void;
 }
-
-const getBilibiliSongUrl = (bvid: string, page: number) => {
-  // Bilibili App deep link uses `page` (0-based) for 分P.
-  if (!page || page <= 1) return `bilibili://video/${bvid}?page=0`;
-  return `bilibili://video/${bvid}?page=${page - 1}`;
-};
 
 const buildBilibiliSongTitle = (
   item: BilibiliSearchVideo,
@@ -119,32 +114,25 @@ export function useBilibiliSearch({
   enqueue,
   instrumentalWarningEnabled,
   openPreview,
-  previewHint = "可在搜索界面双击标题打开 B 站确认。",
-  onResults,
 }: BilibiliSearchOptions) {
   const keyword = ref("");
   const loading = ref(false);
   const searchFailed = ref(false);
   const results = ref<BilibiliSearchVideo[]>([]);
-  const expandedBvid = ref<string | null>(null);
   let currentSearch: AbortController | undefined;
 
-  function reset({ clearLoading = false } = {}) {
-    if (clearLoading) {
-      currentSearch?.abort();
-      currentSearch = undefined;
-      loading.value = false;
-    }
+  function reset() {
+    currentSearch?.abort();
+    currentSearch = undefined;
+    loading.value = false;
     keyword.value = "";
     searchFailed.value = false;
     results.value = [];
-    expandedBvid.value = null;
   }
 
   const search = async () => {
     const query = keyword.value.trim();
     searchFailed.value = false;
-    expandedBvid.value = null;
     currentSearch?.abort();
     if (!query) {
       currentSearch = undefined;
@@ -165,7 +153,6 @@ export function useBilibiliSearch({
       if (currentSearch !== request) return;
       searchFailed.value = !response.ok || !res.success;
       results.value = response.ok && res.success ? res.items || [] : [];
-      if (results.value.length) onResults?.();
     } catch (e) {
       if (currentSearch !== request) return;
       console.error("Bilibili Search Error:", e);
@@ -187,7 +174,7 @@ export function useBilibiliSearch({
     if (!shouldWarnBilibiliInstrumental(item, part)) return true;
     const songTitle = buildBilibiliSongTitle(item, part);
     return window.confirm(
-      `检测到这首可能是仅伴奏 / off vocal 版本：\n\n${songTitle}\n\n${previewHint}\n如果这是误报，也可以在设置中关闭这个提示。\n\n是否继续点歌？`,
+      `检测到这首可能是仅伴奏 / off vocal 版本：\n\n${songTitle}\n\n可点击封面到 B 站确认。\n如果这是误报，也可以在设置中关闭这个提示。\n\n是否继续点歌？`,
     );
   };
 
@@ -199,7 +186,7 @@ export function useBilibiliSearch({
     if (!confirmSelection(item, part)) return null;
     const added = await enqueue({
       title: normalizeBilibiliTitle(buildBilibiliSongTitle(item, part)),
-      url: getBilibiliSongUrl(item.bvid, page),
+      url: getBilibiliVideoUrl(item.bvid, page, "app"),
     });
     if (added) void trackBilibiliSelection(item);
     return added;
@@ -213,13 +200,9 @@ export function useBilibiliSearch({
   const selectPart = ({ item, part }: BilibiliPartSelection) =>
     selectSong(item, part, part.page);
 
-  const toggleParts = (bvid: string) => {
-    expandedBvid.value = expandedBvid.value === bvid ? null : bvid;
-  };
-
   const preview = (item: BilibiliSearchVideo) => {
     if (!item?.bvid) return;
-    openPreview(getBilibiliSongUrl(item.bvid, 1));
+    openPreview(getBilibiliVideoUrl(item.bvid, 1, "app"));
   };
 
   return {
@@ -227,12 +210,10 @@ export function useBilibiliSearch({
     loading,
     searchFailed,
     results,
-    expandedBvid,
     reset,
     search,
     selectResult,
     selectPart,
-    toggleParts,
     preview,
   };
 }

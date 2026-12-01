@@ -7,14 +7,12 @@ import DeleteConfirmModal from "@/modals/DeleteConfirmModal.vue";
 import EditSongModal from "@/features/room/EditSongModal.vue";
 import AddSongModal from "@/features/song-picker/AddSongModal.vue";
 import { useManualSongEntry } from "@/features/song-picker/useManualSongEntry";
-import BilibiliSearchModal from "@/modals/BilibiliSearchModal.vue";
 import NicknameModal from "@/modals/NicknameModal.vue";
 import BottomNav from "@/modals/BottomNav.vue";
 import Toast from "@/components/Toast.vue";
 import SongLibraryPage from "@/features/library/SongLibraryPage.vue";
 import RemoteControlPage from "@/components/RemoteControlPage.vue";
 import { useRoomRemote } from "@/features/remote/useRoomRemote";
-import { useBilibiliSearch } from "@/features/bilibili/useBilibiliSearch";
 import FavoritesModal from "@/features/favorites/FavoritesModal.vue";
 import { useFavorites } from "@/features/favorites/useFavorites";
 import { parseBilibiliShortLink } from "@/features/bilibili/bilibiliLinks";
@@ -52,7 +50,6 @@ const deletingSong = ref<QueueItem | null>(null);
 const showNicknameModal = ref(false);
 const showShuffleConfirm = ref(false);
 const showSettings = ref(false);
-const showBiliSearchModal = ref(false);
 const {
   apps: remoteApps,
   error: remoteAppsError,
@@ -95,33 +92,6 @@ const {
   importToDraft: importFavorites,
 } = useFavorites(parseBilibiliShortLink);
 
-const {
-  keyword: biliSearchKeyword,
-  loading: biliSearchLoading,
-  results: biliSearchResults,
-  expandedBvid,
-  reset: resetBilibiliSearch,
-  search: searchBilibiliSongs,
-  selectResult: addBilibiliSearchResult,
-  selectPart: addBilibiliPart,
-  toggleParts: toggleBilibiliParts,
-  preview: previewBilibiliSearchResult,
-} = useBilibiliSearch({
-  enqueue: async (draft): Promise<boolean> => {
-    if (!isAddingToFavorites.value) return enqueueSong(draft);
-    showBiliSearchModal.value = false;
-    await submitFavoriteEntry(draft);
-    return false;
-  },
-  instrumentalWarningEnabled: (): boolean =>
-    !isAddingToFavorites.value &&
-    settings.value.bilibiliInstrumentalWarning !== false,
-  openPreview: (url) => openSongLink(url),
-  onResults: () => {
-    if (showAddModal.value) showBiliSearchModal.value = true;
-  },
-});
-
 // 辅助函数：显示瞬时状态并恢复
 const showTransientStatus = (status: RoomSyncStatus, delay = 1000) => {
   currentSync.value = status;
@@ -158,13 +128,10 @@ const {
   recognize: recognizeSongShare,
   reset: resetSongEntry,
   submit: submitSongEntry,
-  submitFavorite: submitFavoriteEntry,
 } = useManualSongEntry({
   enqueue: (draft) => enqueueSong(draft),
   addFavorite: addFavoriteFromDraft,
   showToast,
-  onReset: (reason) =>
-    resetBilibiliSearch({ clearLoading: reason === "close" }),
 });
 
 const playlist = useRoomPlaylist({
@@ -203,10 +170,7 @@ const {
 
 const enqueueSong = (draft: SongDraft) =>
   playlist.enqueueSong(draft, settings.value.nickname, {
-    beforeSubmit: () => {
-      showBiliSearchModal.value = false;
-      resetSongEntry();
-    },
+    beforeSubmit: resetSongEntry,
   });
 
 const enqueueLibrarySong = (draft: SongDraft, notify: boolean) =>
@@ -369,6 +333,7 @@ const markRoomNotFound = session.bindSync({
       :favorites="favorites"
       :enqueue="enqueueLibrarySong"
       :instrumental-warning-enabled="settings.bilibiliInstrumentalWarning"
+      :jump-mode="settings.jumpMode"
       :open-preview="openSongLink"
       @manage-favorites="openFavorites"
       @preview-favorite="goToLink"
@@ -384,27 +349,10 @@ const markRoomNotFound = session.bindSync({
     <AddSongModal
       v-model="showAddModal"
       v-model:isAddingToFavorites="isAddingToFavorites"
-      v-model:searchKeyword="biliSearchKeyword"
       v-model:autoInput="autoInput"
       v-model:form="form"
-      :search-loading="biliSearchLoading"
       @auto-recognize="recognizeSongShare"
-      @search="searchBilibiliSongs"
       @submit="submitSongEntry"
-    />
-
-    <BilibiliSearchModal
-      v-model="showBiliSearchModal"
-      v-model:searchKeyword="biliSearchKeyword"
-      :search-loading="biliSearchLoading"
-      :search-results="biliSearchResults"
-      :expanded-bvid="expandedBvid"
-      :collecting="isAddingToFavorites"
-      @search="searchBilibiliSongs"
-      @toggle-parts="toggleBilibiliParts"
-      @select-result="addBilibiliSearchResult"
-      @select-part="addBilibiliPart"
-      @preview="previewBilibiliSearchResult"
     />
 
     <EditSongModal v-model="editingSong" @save="saveEdit" />

@@ -7,14 +7,12 @@ interface ManualSongEntryOptions {
   enqueue: (draft: SongDraft) => Promise<boolean>;
   addFavorite: (draft: SongDraft) => Promise<boolean | null>;
   showToast: (message: string, type?: ToastType) => void;
-  onReset: (reason: "close" | "submit") => void;
 }
 
 export function useManualSongEntry({
   enqueue,
   addFavorite,
   showToast,
-  onReset,
 }: ManualSongEntryOptions) {
   const open = ref(false);
   const isAddingToFavorites = ref(false);
@@ -28,7 +26,6 @@ export function useManualSongEntry({
 
   watch(open, (visible) => {
     if (visible) return;
-    onReset("close");
     clearDraft();
     isAddingToFavorites.value = false;
   });
@@ -39,7 +36,6 @@ export function useManualSongEntry({
     open.value = false;
     isAddingToFavorites.value = false;
     clearDraft();
-    onReset("submit");
   };
 
   const submitFavorite = async (song: SongDraft) => {
@@ -72,6 +68,5 @@ export function useManualSongEntry({
     recognize,
     reset,
     submit,
-    submitFavorite,
   };
 }
