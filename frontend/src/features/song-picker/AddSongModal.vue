@@ -32,7 +32,7 @@
             />
             <button
               @click="$emit('search')"
-              class="modal-search-btn shrink-0 px-4 py-3 rounded-2xl text-white text-sm font-bold transition disabled:opacity-50"
+              class="modal-search-btn shrink-0 px-4 py-3 rounded-xl text-white text-sm font-bold transition disabled:opacity-50"
               :disabled="searchLoading"
             >
               {{ searchLoading ? "搜索中" : "搜索" }}

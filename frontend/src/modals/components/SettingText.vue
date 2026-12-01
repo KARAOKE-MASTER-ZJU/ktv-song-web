@@ -72,7 +72,7 @@ const handleBlur = () => {
   --st-action-color: var(--brand-color); /* 操作按钮颜色 */
   --st-value-color: var(--text-main); /* 展示值文字颜色 */
 
-  @apply p-4 rounded-2xl border transition-all;
+  @apply p-4 rounded-xl border transition-all;
   background-color: var(--st-bg);
   border-color: var(--st-border);
 }

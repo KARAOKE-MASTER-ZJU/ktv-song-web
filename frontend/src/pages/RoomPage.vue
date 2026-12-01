@@ -442,7 +442,7 @@ const markRoomNotFound = session.bindSync({
 }
 
 .placeholder-icon {
-  @apply w-20 h-20 rounded-3xl border flex items-center justify-center mb-2;
+  @apply w-20 h-20 rounded-xl border flex items-center justify-center mb-2;
   color: var(--brand-color);
   background-color: var(--brand-color-lighter);
   border-color: var(--brand-color-light);

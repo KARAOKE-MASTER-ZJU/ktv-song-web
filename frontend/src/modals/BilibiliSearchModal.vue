@@ -7,7 +7,7 @@
       @click="onBackdropClick"
     >
       <div
-        class="bg-white w-full max-w-3xl max-h-[92dvh] overflow-hidden rounded-3xl sm:rounded-[2.5rem] shadow-2xl p-4 sm:p-6 flex flex-col gap-4"
+        class="bg-white w-full max-w-3xl max-h-[92dvh] overflow-hidden rounded-xl shadow-2xl p-4 sm:p-6 flex flex-col gap-4"
       >
         <div class="flex items-center justify-between px-2">
           <div>
@@ -37,7 +37,7 @@
           />
           <button
             @click="$emit('search')"
-            class="modal-search-btn shrink-0 px-5 py-3 rounded-2xl text-white text-sm font-bold transition disabled:opacity-50"
+            class="modal-search-btn shrink-0 px-5 py-3 rounded-xl text-white text-sm font-bold transition disabled:opacity-50"
             :disabled="searchLoading"
           >
             {{ searchLoading ? "搜索中" : "搜索" }}
@@ -49,7 +49,7 @@
             <div
               v-for="item in searchResults"
               :key="item.bvid"
-              class="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 space-y-3"
+              class="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-3"
             >
               <div class="flex gap-4">
                 <img
@@ -58,7 +58,7 @@
                   referrerpolicy="no-referrer"
                   loading="lazy"
                   decoding="async"
-                  class="w-28 h-16 rounded-2xl object-cover bg-slate-200 shrink-0"
+                  class="w-28 h-16 rounded-xl object-cover bg-slate-200 shrink-0"
                   @error="onImgError($event, item)"
                 />
                 <div class="min-w-0 flex-1">
@@ -95,7 +95,7 @@
               <button
                 v-if="item.parts && item.parts.length <= 1"
                 @click="$emit('select-result', item)"
-                class="modal-primary-btn w-full px-3 py-3 rounded-2xl text-white text-sm font-black transition"
+                class="modal-primary-btn w-full px-3 py-3 rounded-xl text-white text-sm font-black transition"
               >
                 一键点歌
               </button>
@@ -106,7 +106,7 @@
               >
                 <button
                   @click="$emit('toggle-parts', item.bvid)"
-                  class="modal-secondary-btn w-full px-3 py-3 rounded-2xl bg-white border text-slate-700 text-sm font-black transition"
+                  class="modal-secondary-btn w-full px-3 py-3 rounded-xl bg-white border text-slate-700 text-sm font-black transition"
                 >
                   {{
                     expandedBvid === item.bvid
@@ -122,7 +122,7 @@
                     v-for="part in item.parts"
                     :key="`${item.bvid}-${part.page}`"
                     @click="$emit('select-part', { item, part })"
-                    class="modal-part-btn text-left px-3 py-3 rounded-2xl bg-white border transition"
+                    class="modal-part-btn text-left px-3 py-3 rounded-xl bg-white border transition"
                   >
                     <div class="modal-part-index text-xs font-black">
                       P{{ part.page }}

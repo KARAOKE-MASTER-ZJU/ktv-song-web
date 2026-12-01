@@ -159,7 +159,7 @@ const { onBackdropPointerDown, onBackdropClick } = useBackdropClose(() =>
 }
 
 .modal-container {
-  @apply w-full max-w-sm rounded-3xl shadow-2xl border p-6 flex flex-col max-h-[80vh];
+  @apply w-full max-w-sm rounded-xl shadow-2xl border p-6 flex flex-col max-h-[80vh];
   background-color: var(--brand-color-bg);
   border-color: var(--border-base);
 }
@@ -193,7 +193,7 @@ const { onBackdropPointerDown, onBackdropClick } = useBackdropClose(() =>
 }
 
 .fav-item {
-  @apply p-3 rounded-2xl border flex items-center transition-all;
+  @apply p-3 rounded-xl border flex items-center transition-all;
   background-color: #f8fafc;
   border-color: var(--border-base);
 }
@@ -289,7 +289,7 @@ const { onBackdropPointerDown, onBackdropClick } = useBackdropClose(() =>
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
   background: var(--border-base);
-  border-radius: 10px;
+  border-radius: var(--radius-xl);
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: var(--brand-color-light);

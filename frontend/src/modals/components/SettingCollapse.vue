@@ -56,7 +56,7 @@ const isExpanded = ref(false);
   --tag-text: var(--brand-color); /* Tag 文字色 */
   --icon-color: var(--text-sub); /* 箭头图标颜色 */
 
-  @apply rounded-2xl border overflow-hidden transition-all duration-300;
+  @apply rounded-xl border overflow-hidden transition-all duration-300;
   background-color: var(--collapse-bg);
   border-color: var(--collapse-border);
 }
@@ -77,7 +77,7 @@ const isExpanded = ref(false);
 }
 
 .collapse-tag {
-  @apply px-1.5 py-0.5 text-[10px] rounded-md font-bold uppercase tracking-wider;
+  @apply px-1.5 py-0.5 text-[10px] rounded-sm font-bold uppercase tracking-wider;
   background-color: var(--tag-bg);
   color: var(--tag-text);
 }

@@ -63,7 +63,7 @@ const emit = defineEmits<{
 }
 
 .now-playing-card {
-  @apply border p-4 rounded-3xl flex items-center transition-all active:scale-95 cursor-pointer;
+  @apply border p-4 rounded-[18px] flex items-center transition-all active:scale-95 cursor-pointer;
   background-color: var(--brand-color-lighter);
   border-color: var(--brand-color-light);
 }
@@ -77,7 +77,7 @@ const emit = defineEmits<{
 }
 
 .user-badge {
-  @apply shrink-0 text-[9px] px-1.5 py-0.5 bg-white rounded font-bold border;
+  @apply shrink-0 text-[9px] px-1.5 py-0.5 bg-white rounded-sm font-bold border;
   color: var(--brand-color);
   border-color: var(--brand-color-light);
 }

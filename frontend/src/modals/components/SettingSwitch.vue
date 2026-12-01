@@ -45,7 +45,7 @@ defineEmits<{ "update:modelValue": [value: boolean] }>();
   --switch-title-color: var(--text-main); /* 标题文字颜色 */
   --switch-desc-color: var(--text-sub); /* 描述文字颜色 */
 
-  @apply flex items-center justify-between p-4 rounded-2xl border transition-all;
+  @apply flex items-center justify-between p-4 rounded-xl border transition-all;
   background-color: var(--switch-bg);
   border-color: var(--switch-border);
 }

@@ -65,7 +65,7 @@
   max-width: 100%;
   padding: 5px 9px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--border-base);
   color: var(--text-main);
   font-size: 12px;
@@ -90,7 +90,7 @@
   margin: auto;
   padding: 24px;
   border: 1px solid var(--border-base);
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   background: var(--brand-color-bg);
   color: var(--text-main);
 }
@@ -137,7 +137,7 @@
 .remote-app-option {
   padding: 12px;
   border: 1px solid var(--border-base);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-main);
   font-size: 14px;
@@ -182,7 +182,7 @@
 .remote-page select {
   appearance: none;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-main);
   cursor: pointer;
@@ -315,13 +315,13 @@
   min-width: 0;
   height: 30px;
   margin: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: transparent;
   cursor: pointer;
 }
 .remote-range::-webkit-slider-runnable-track {
   height: 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: linear-gradient(
     to right,
     var(--brand-color) 0 var(--range-fill),
@@ -330,12 +330,12 @@
 }
 .remote-range::-moz-range-track {
   height: 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--brand-color-light);
 }
 .remote-range::-moz-range-progress {
   height: 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--brand-color);
 }
 .remote-range::-webkit-slider-thumb {
@@ -423,7 +423,7 @@
   width: 100%;
   padding: 12px 36px 12px 12px;
   border: 1px solid var(--brand-color-light);
-  border-radius: 10px;
+  border-radius: var(--radius-xl);
   background: var(--brand-color-bg);
   font-size: 13px;
   font-weight: 700;

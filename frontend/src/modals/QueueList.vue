@@ -131,7 +131,7 @@ defineEmits<{
 }
 
 .song-card {
-  @apply mb-3 p-4 rounded-2xl border flex items-center;
+  @apply mb-3 p-4 rounded-xl border flex items-center;
   background-color: var(--card-bg);
   border-color: var(--card-border);
   box-shadow: var(--card-shadow);
@@ -180,7 +180,7 @@ defineEmits<{
 }
 
 .user-tag {
-  @apply shrink-0 text-[9px] px-1 rounded font-medium;
+  @apply shrink-0 text-[9px] px-1 rounded-sm font-medium;
   background-color: var(--tag-bg);
   color: var(--tag-text);
 }

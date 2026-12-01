@@ -76,7 +76,7 @@ function closeDialog(element: Element) {
 }
 
 .modal-container {
-  @apply max-h-full w-full max-w-sm overflow-y-auto rounded-3xl border p-6 text-slate-800 shadow-2xl;
+  @apply max-h-full w-full max-w-sm overflow-y-auto rounded-xl border p-6 text-slate-800 shadow-2xl;
   background-color: var(--brand-color-bg, white);
   border-color: var(--border-base, #e2e8f0);
 }

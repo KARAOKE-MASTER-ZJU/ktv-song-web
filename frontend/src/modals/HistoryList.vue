@@ -90,7 +90,7 @@ const processedHistory = computed(() => {
 }
 
 .song-card {
-  @apply mb-2 px-5 py-3 rounded-2xl border flex items-center transition-all opacity-90;
+  @apply mb-2 px-5 py-3 rounded-xl border flex items-center transition-all opacity-90;
   background-color: var(--card-bg);
   border-color: var(--card-border);
 }
@@ -118,7 +118,7 @@ const processedHistory = computed(() => {
 }
 
 .user-tag {
-  @apply shrink-0 text-[10px] px-1.5 py-0.5 rounded-md font-medium;
+  @apply shrink-0 text-[10px] px-1.5 py-0.5 rounded-sm font-medium;
   background-color: var(--tag-bg);
   color: var(--tag-text);
 }

@@ -170,7 +170,7 @@ const wsOptions = [
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
   background: var(--border-base);
-  border-radius: 10px;
+  border-radius: var(--radius-xl);
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: var(--brand-color-light);

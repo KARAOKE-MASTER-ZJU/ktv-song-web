@@ -69,7 +69,7 @@ const indicatorStyle = computed(() => {
   --seg-text-inactive: var(--text-sub); /* 未选中项文字颜色 */
   --seg-title-color: var(--text-main); /* 标题颜色 */
 
-  @apply p-4 rounded-2xl border;
+  @apply p-4 rounded-xl border;
   background-color: var(--seg-bg);
   border-color: var(--seg-border);
 }

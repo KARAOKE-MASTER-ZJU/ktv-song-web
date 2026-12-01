@@ -113,7 +113,7 @@ watch(activeTab, (val) => localStorage.setItem("ktv_active_tab", val));
 @reference "tailwindcss";
 
 .tab-container {
-  @apply mb-6 flex p-1 rounded-2xl relative border;
+  @apply mb-6 flex p-1 rounded-xl relative border;
   border-color: var(--brand-color-light);
   background-color: var(--bg-light);
 }

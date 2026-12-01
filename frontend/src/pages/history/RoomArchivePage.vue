@@ -99,7 +99,7 @@ async function join() {
           <span class="sr-only">正在读取房间</span>
           <span
             aria-hidden="true"
-            class="archive-skeleton block h-8 sm:h-9 w-40 rounded-lg"
+            class="archive-skeleton block h-8 sm:h-9 w-40 rounded-sm"
           ></span>
         </template>
         <template v-else>历史房间</template>
@@ -146,7 +146,7 @@ async function join() {
           <span
             v-show="loading"
             aria-hidden="true"
-            class="archive-skeleton absolute inset-0 rounded"
+            class="archive-skeleton absolute inset-0 rounded-sm"
           ></span>
         </span>
       </ComfirmButton>
@@ -160,15 +160,15 @@ async function join() {
     </div>
     <div v-if="initialLoading" aria-hidden="true">
       <div class="mt-4 space-y-2">
-        <div class="archive-skeleton h-3 w-48 max-w-full rounded"></div>
-        <div class="archive-skeleton h-3 w-48 max-w-full rounded"></div>
+        <div class="archive-skeleton h-3 w-48 max-w-full rounded-sm"></div>
+        <div class="archive-skeleton h-3 w-48 max-w-full rounded-sm"></div>
       </div>
       <div v-for="section in 3" :key="section" class="mt-8">
-        <div class="archive-skeleton h-7 w-28 rounded"></div>
+        <div class="archive-skeleton h-7 w-28 rounded-sm"></div>
         <div class="mt-3 p-4 rounded-xl border-2 border-slate-100 space-y-3">
-          <div class="archive-skeleton h-5 w-3/4 rounded"></div>
-          <div class="archive-skeleton h-3 w-1/3 rounded"></div>
-          <div class="archive-skeleton h-3 w-2/3 rounded"></div>
+          <div class="archive-skeleton h-5 w-3/4 rounded-sm"></div>
+          <div class="archive-skeleton h-3 w-1/3 rounded-sm"></div>
+          <div class="archive-skeleton h-3 w-2/3 rounded-sm"></div>
         </div>
       </div>
     </div>
