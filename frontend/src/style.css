@@ -25,6 +25,13 @@
   outline-offset: 2px;
 }
 
+/* 文本框已有各自的聚焦样式，不再叠加外圈。 */
+@media (forced-colors: none) {
+  :is(input:not([type]), input[type="text"], textarea):focus {
+    outline: none;
+  }
+}
+
 @layer components {
   .page-surface {
     @apply rounded-xl border-4 border-slate-100 bg-(--brand-color-bg)/95 shadow-2xl backdrop-blur-sm;

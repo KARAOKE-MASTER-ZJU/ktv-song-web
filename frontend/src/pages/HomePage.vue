@@ -172,12 +172,6 @@ const joinRoom = async () => {
   border-color: color-mix(in oklab, var(--brand-color) 20%, transparent);
 }
 
-@media (forced-colors: none) {
-  .room-code-input {
-    outline-color: transparent;
-  }
-}
-
 .room-code-input::placeholder {
   color: #505050;
   opacity: 1;
