@@ -25,6 +25,36 @@ const isBilibiliWebLink = (link: string) => {
   }
 };
 
+export const bilibiliPartKey = (bvid: string, page: number) =>
+  `BV${bvid.slice(2)}:${page}`;
+
+export function bilibiliPartKeyFromUrl(link: string) {
+  const raw = link.trim();
+  if (!raw) return null;
+
+  try {
+    const url = new URL(/^[\w+.-]+:\/\//.test(raw) ? raw : `https://${raw}`);
+    const isApp = url.protocol === "bilibili:" && url.hostname === "video";
+    if (!isApp && !isBilibiliWebUrl(url)) return null;
+
+    const path = isApp ? url.pathname : url.pathname.replace(/^\/video\//, "/");
+    const bvid = path.match(/^\/(BV[a-z0-9]{10})\/?$/i)?.[1];
+    if (!bvid) return null;
+
+    // App 的 page 从 0 数起，网页的 p 从 1 数起。
+    const page = Number(url.searchParams.get(isApp ? "page" : "p"));
+    const firstPage = isApp ? 0 : 1;
+    return bilibiliPartKey(
+      bvid,
+      Number.isSafeInteger(page) && page >= firstPage
+        ? page + Number(isApp)
+        : 1,
+    );
+  } catch {
+    return null;
+  }
+}
+
 export const normalizeBilibiliTitle = (rawTitle?: string | null) => {
   let title = (rawTitle || "").trim();
   if (!title) return "";

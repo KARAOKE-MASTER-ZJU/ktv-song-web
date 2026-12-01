@@ -1,12 +1,15 @@
 <template>
   <nav class="nav-container" aria-label="页面导航">
-    <!-- 暂时下线「歌曲库」，发布只带控制器/遥控的版本；恢复时取消注释并把下面的导入一并恢复
-        <button type="button" class="nav-btn" :class="{ active: modelValue === 'library' }"
-                :aria-current="modelValue === 'library' ? 'page' : undefined" @click="$emit('update:modelValue', 'library')">
-            <LibraryBig :size="22" aria-hidden="true" />
-            <span>歌曲库</span>
-        </button>
-        -->
+    <button
+      type="button"
+      class="nav-btn"
+      :class="{ active: modelValue === 'library' }"
+      :aria-current="modelValue === 'library' ? 'page' : undefined"
+      @click="$emit('update:modelValue', 'library')"
+    >
+      <LibraryBig :size="22" aria-hidden="true" />
+      <span>歌曲库</span>
+    </button>
     <button
       type="button"
       class="nav-btn"
@@ -39,9 +42,7 @@
 import type { PropType } from "vue";
 import type { RoomPage } from "@/types";
 import { RemoteControl } from "@icon-park/vue-next";
-import { ListMusic } from "@lucide/vue";
-// 暂时下线「歌曲库」选项；恢复时取消下面这行 import 与模板里对应按钮的注释
-// import { LibraryBig } from "@lucide/vue";
+import { LibraryBig, ListMusic } from "@lucide/vue";
 
 defineProps({
   modelValue: { type: String as PropType<RoomPage>, default: "control" },
@@ -54,7 +55,7 @@ defineEmits<{ "update:modelValue": [page: RoomPage] }>();
 
 .nav-container {
   @apply fixed bottom-0 left-0 right-0 z-40 px-4 pt-2 bg-white/80 backdrop-blur-md border-t border-slate-100 flex items-center justify-between gap-2 max-w-md mx-auto;
-  height: calc(65px + env(safe-area-inset-bottom, 0px));
+  height: var(--room-nav-height);
   padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
 }
 

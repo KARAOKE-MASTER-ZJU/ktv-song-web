@@ -313,7 +313,10 @@ export function useRoomPlaylist({
   const enqueueSong = async (
     { title, url }: SongDraft,
     nickname: string,
-    beforeSubmit: () => void,
+    {
+      beforeSubmit,
+      notify = true,
+    }: { beforeSubmit?: () => void; notify?: boolean } = {},
   ) => {
     const rawUrl = (url || "").trim();
     if (!title || !rawUrl) return false;
@@ -324,7 +327,7 @@ export function useRoomPlaylist({
       song: { id: createUUId(), ...content },
     };
     const expectedVersion = songStateVersion;
-    beforeSubmit();
+    beforeSubmit?.();
     try {
       const response = await requestAddSong(
         attempt.roomId,
@@ -342,14 +345,14 @@ export function useRoomPlaylist({
         if (!applied && !syncDisposed) requestSync();
       }
       if (!response.ok || !data?.success) {
-        if (!syncDisposed) showToast(data?.msg || "添加失败，请重试");
+        if (notify && !syncDisposed) showToast(data?.msg || "添加失败，请重试");
         return false;
       }
-      if (!syncDisposed) showToast("添加成功", "success");
+      if (notify && !syncDisposed) showToast("添加成功", "success");
       return true;
     } catch (e) {
       console.error("Add Song Error:", e);
-      if (!syncDisposed) showToast("添加结果未确认，请重试");
+      if (notify && !syncDisposed) showToast("添加结果未确认，请重试");
       return false;
     }
   };

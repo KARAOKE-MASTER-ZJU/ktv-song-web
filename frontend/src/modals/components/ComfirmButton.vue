@@ -1,6 +1,7 @@
 <template>
   <component
     :is="as"
+    :type="as === 'button' ? nativeType : undefined"
     :class="['game-btn', type === 'primary' ? 'btn-primary' : 'btn-secondary']"
   >
     <slot />
@@ -19,6 +20,7 @@ defineProps({
     type: String as PropType<"primary" | "secondary">,
     default: "primary",
   },
+  nativeType: String as PropType<"button" | "submit">,
 });
 </script>
 

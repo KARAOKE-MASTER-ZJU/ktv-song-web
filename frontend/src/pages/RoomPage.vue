@@ -11,7 +11,7 @@ import BilibiliSearchModal from "@/modals/BilibiliSearchModal.vue";
 import NicknameModal from "@/modals/NicknameModal.vue";
 import BottomNav from "@/modals/BottomNav.vue";
 import Toast from "@/components/Toast.vue";
-import { LibraryBig } from "@lucide/vue";
+import SongLibraryPage from "@/features/library/SongLibraryPage.vue";
 import RemoteControlPage from "@/components/RemoteControlPage.vue";
 import { useRoomRemote } from "@/features/remote/useRoomRemote";
 import { useBilibiliSearch } from "@/features/bilibili/useBilibiliSearch";
@@ -75,6 +75,7 @@ const tempNickname = ref<string | null>("");
 const isRefreshing = ref(false);
 
 const {
+  favorites,
   draftOpen: showFavoritesModal,
   draftBusy: favoritesDraftBusy,
   draftFavorites,
@@ -201,10 +202,15 @@ const {
 } = useRoomSongJump(singing, settings);
 
 const enqueueSong = (draft: SongDraft) =>
-  playlist.enqueueSong(draft, settings.value.nickname, () => {
-    showBiliSearchModal.value = false;
-    resetSongEntry();
+  playlist.enqueueSong(draft, settings.value.nickname, {
+    beforeSubmit: () => {
+      showBiliSearchModal.value = false;
+      resetSongEntry();
+    },
   });
+
+const enqueueLibrarySong = (draft: SongDraft, notify: boolean) =>
+  playlist.enqueueSong(draft, settings.value.nickname, { notify });
 
 // 点击垃圾桶图标，仅记录要删除的对象并显示弹窗
 const remove = (songObj: QueueItem) => {
@@ -286,7 +292,10 @@ const markRoomNotFound = session.bindSync({
 </script>
 
 <template>
-  <div class="brand-theme">
+  <div
+    class="brand-theme room-page"
+    :class="{ 'room-library-active': activePage === 'library' }"
+  >
     <p
       v-if="serviceError"
       role="alert"
@@ -352,17 +361,18 @@ const markRoomNotFound = session.bindSync({
       @command="sendRemoteCommand"
     />
 
-    <section
-      v-if="activePage === 'library'"
-      class="page-placeholder"
-      aria-label="歌曲库"
-    >
-      <div class="placeholder-icon" aria-hidden="true">
-        <LibraryBig :size="36" aria-hidden="true" />
-      </div>
-      <h2>歌曲库</h2>
-      <p>暂未实现</p>
-    </section>
+    <SongLibraryPage
+      v-if="!roomNotFound"
+      v-show="activePage === 'library'"
+      :singing="singing"
+      :queue="queueList"
+      :favorites="favorites"
+      :enqueue="enqueueLibrarySong"
+      :instrumental-warning-enabled="settings.bilibiliInstrumentalWarning"
+      :open-preview="openSongLink"
+      @manage-favorites="openFavorites"
+      @preview-favorite="goToLink"
+    />
 
     <NicknameModal
       v-model="showNicknameModal"
@@ -439,6 +449,7 @@ const markRoomNotFound = session.bindSync({
     <BottomNav v-model="activePage" />
 
     <div
+      v-if="activePage !== 'library'"
       class="bottom-controls-spacer"
       :class="{ 'bottom-controls-spacer-compact': activePage !== 'control' }"
       aria-hidden="true"
@@ -446,7 +457,19 @@ const markRoomNotFound = session.bindSync({
   </div>
 </template>
 <style scoped>
-@reference "tailwindcss";
+.room-page {
+  --room-nav-height: calc(65px + env(safe-area-inset-bottom, 0px));
+}
+
+.room-library-active {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--room-nav-height));
+}
+
+:global(body:has(.room-library-active)) {
+  padding: 0;
+}
 
 .bottom-controls-spacer {
   height: calc(180px + env(safe-area-inset-bottom, 0px));
@@ -454,25 +477,5 @@ const markRoomNotFound = session.bindSync({
 
 .bottom-controls-spacer-compact {
   height: calc(88px + env(safe-area-inset-bottom, 0px));
-}
-
-.page-placeholder {
-  @apply flex flex-col items-center justify-center gap-3 text-center;
-  min-height: calc(100dvh - 212px - env(safe-area-inset-bottom, 0px));
-}
-
-.placeholder-icon {
-  @apply w-20 h-20 rounded-xl border flex items-center justify-center mb-2;
-  color: var(--brand-color);
-  background-color: var(--brand-color-lighter);
-  border-color: var(--brand-color-light);
-}
-
-.page-placeholder h2 {
-  @apply text-xl font-black text-slate-700;
-}
-
-.page-placeholder p {
-  @apply text-sm text-slate-400;
 }
 </style>

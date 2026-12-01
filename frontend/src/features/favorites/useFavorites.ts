@@ -1,4 +1,4 @@
-import { computed, ref, watch } from "vue";
+import { computed, readonly, ref, watch } from "vue";
 import type { FavoriteSong, SongDraft } from "@/types/song";
 
 type FavoriteDraft = {
@@ -178,6 +178,7 @@ export function useFavorites(
   };
 
   return {
+    favorites: readonly(favorites),
     draftOpen,
     draftBusy,
     draftFavorites,
