@@ -61,6 +61,32 @@
     );
   }
 
+  .segmented-track {
+    @apply relative flex;
+    --segmented-radius: var(--radius-xl);
+    --segmented-padding: var(--spacing);
+    --segmented-border-width: 0px;
+    padding: var(--segmented-padding);
+    border: var(--segmented-border-width) solid;
+    border-radius: var(--segmented-radius);
+  }
+
+  .segmented-thumb {
+    @apply absolute shadow-sm;
+    inset-block: var(--segmented-padding);
+    left: var(--segmented-padding);
+    width: calc(
+      (100% - 2 * var(--segmented-padding)) / var(--segmented-count, 2)
+    );
+    border-radius: max(
+      0px,
+      calc(
+        var(--segmented-radius) - var(--segmented-padding) -
+          var(--segmented-border-width)
+      )
+    );
+  }
+
   .page-surface {
     @apply rounded-xl border-4 border-slate-100 bg-(--brand-color-bg)/95 shadow-2xl backdrop-blur-sm;
   }

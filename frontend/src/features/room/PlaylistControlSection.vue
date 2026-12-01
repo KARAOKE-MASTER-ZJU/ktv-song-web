@@ -45,9 +45,9 @@ watch(activeTab, (val) => localStorage.setItem("ktv_active_tab", val));
       @edit="emit('edit', $event)"
     />
 
-    <div class="tab-container">
+    <div class="segmented-track tab-container">
       <div
-        class="tab-slider"
+        class="segmented-thumb tab-slider"
         :style="{
           transform:
             activeTab === 'history' ? 'translateX(100%)' : 'translateX(0)',
@@ -113,13 +113,14 @@ watch(activeTab, (val) => localStorage.setItem("ktv_active_tab", val));
 @reference "tailwindcss";
 
 .tab-container {
-  @apply mb-6 flex p-1 rounded-xl relative border;
+  @apply mb-6;
+  --segmented-border-width: 1px;
   border-color: var(--brand-color-light);
   background-color: var(--bg-light);
 }
 
 .tab-slider {
-  @apply absolute top-1 left-1 bottom-1 w-[calc(50%-4px)] bg-white rounded-xl shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.4,1.2,0.3,1)];
+  @apply bg-white transition-transform duration-300 ease-[cubic-bezier(0.4,1.2,0.3,1)];
 }
 
 .tab-btn {

@@ -3,8 +3,11 @@
     <div class="segment-header">
       <span class="segment-title">{{ title }}</span>
 
-      <div class="segment-wrapper">
-        <div class="segment-indicator" :style="indicatorStyle"></div>
+      <div class="segmented-track segment-wrapper">
+        <div
+          class="segmented-thumb segment-indicator"
+          :style="indicatorStyle"
+        ></div>
 
         <button
           v-for="opt in options"
@@ -37,20 +40,14 @@ const props = defineProps({
 defineEmits<{ "update:modelValue": [value: T] }>();
 
 const indicatorStyle = computed(() => {
-  const count = props.options.length;
-  if (count === 0) return {};
   const activeIndex = props.options.findIndex(
     (opt) => opt.value === props.modelValue,
   );
   if (activeIndex === -1) return { opacity: 0 };
 
-  const width = 100 / count;
-  const x = activeIndex * 100;
-
   return {
-    // 这里的 8px 对应下方 .segment-wrapper 的 p-1 (左右各 4px)
-    width: `calc(${width}% - ${8 / count}px)`,
-    transform: `translateX(${x}%)`,
+    "--segmented-count": props.options.length,
+    transform: `translateX(${activeIndex * 100}%)`,
   };
 });
 </script>
@@ -85,13 +82,13 @@ const indicatorStyle = computed(() => {
 
 .segment-wrapper {
   /* 分段器的轨道 */
-  @apply relative flex p-1 rounded-xl min-w-[128px] h-9 overflow-hidden;
+  @apply h-9 min-w-[128px] overflow-hidden;
   background-color: var(--seg-track-bg);
 }
 
 .segment-indicator {
   /* 滑动块本体 */
-  @apply absolute top-1 bottom-1 rounded-xl shadow-sm transition-all duration-300 ease-[cubic-bezier(0.4,1.2,0.3,1)];
+  @apply transition-all duration-300 ease-[cubic-bezier(0.4,1.2,0.3,1)];
   background-color: var(--seg-indicator-bg);
 }
 
