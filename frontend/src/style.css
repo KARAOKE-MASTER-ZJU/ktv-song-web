@@ -120,6 +120,10 @@
   animation: pulseTop 2s ease;
 }
 
+html {
+  overflow-x: clip;
+}
+
 /* style.css */
 body {
   /* 确保背景挂在 body 上，这样左右绝对不会有空白 */
@@ -131,7 +135,6 @@ body {
 }
 
 #app {
-  overflow-x: hidden;
   position: relative;
 }
 
