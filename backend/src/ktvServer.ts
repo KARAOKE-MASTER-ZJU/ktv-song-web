@@ -50,6 +50,8 @@ import {
 import { createRidMiddleware } from "./middleware";
 import { RemoteApps } from "./remoteApps";
 
+const MAX_SONGS_PER_BATCH = 20;
+
 const DURATION_MULTIPLIERS = {
   ms: 1,
   s: 1000,
@@ -329,12 +331,67 @@ export function runKTVServer(storage: Storage, archiveStore: ArchiveStore) {
   const publishRoomOperation = (
     roomId: string,
     songLists: SongLists,
-    op: OpLog,
+    ...ops: OpLog[]
   ) => {
     const logs = (roomOpCache[roomId] ??= []);
-    logs.push(op);
-    if (logs.length > 50) logs.shift();
+    logs.push(...ops);
+    if (logs.length > 50) logs.splice(0, logs.length - 50);
     roomSongsCache[roomId] = songLists;
+  };
+
+  // 追加到房间当前队尾。逐首记录追加前的队列和 hash，供旧请求变基。
+  // 中间状态不对外发布，整批只保存和广播最后一份歌单。
+  const appendRoomSongs = async (roomId: string, songs: Song[]) => {
+    const loaded = await ensureRoom(roomId);
+    if (loaded === null) return null;
+    const lists = roomSongsCache[roomId] || loaded;
+    const queued = [...lists.queued];
+    const finalSongLists = { ...lists, queued };
+    const knownSongs = new Map<string, Song>();
+    for (const item of [...lists.queued, ...lists.sung, lists.singing]) {
+      if (item && !knownSongs.has(item.id)) knownSongs.set(item.id, item);
+    }
+
+    const added: Song[] = [];
+    const skipped: Song[] = [];
+    const ops: QueueOpLog[] = [];
+    const timestamp = Date.now();
+    let hash = getHash(lists);
+    for (const song of songs) {
+      const existing = knownSongs.get(song.id);
+      if (existing) {
+        skipped.push(existing);
+        continue;
+      }
+      ops.push({
+        type: "queue",
+        baseIdArray: queued.map((item) => item.id),
+        baseHash: hash,
+        song,
+        toIndex: queued.length,
+        timestamp,
+      });
+      queued.push(song);
+      knownSongs.set(song.id, song);
+      added.push(song);
+      hash = getHash(finalSongLists);
+    }
+
+    if (ops.length > 0) {
+      publishRoomOperation(roomId, finalSongLists, ...ops);
+      try {
+        await persistRoom(roomId, finalSongLists);
+      } catch (error) {
+        // 若这次追加仍是最新快照，下次从 Redis 重新读取，避免重试时把未保存的歌当成已入队。
+        if (roomSongsCache[roomId] === finalSongLists) {
+          delete roomSongsCache[roomId];
+          delete roomOpCache[roomId];
+        }
+        throw error;
+      }
+      notifyUpdate(roomId, hash);
+    }
+    return { hash, added, skipped };
   };
 
   // 歌单和操作日志在同一段同步代码中发布。
@@ -1266,44 +1323,42 @@ export function runKTVServer(storage: Storage, archiveStore: ArchiveStore) {
     const songError = await prepareSong(song);
     if (songError) return (koaCtx.body = { success: false, msg: songError });
 
-    // 确保房间存在，防止对不存在的房间写入数据
-    const loadedSongLists = await ensureRoom(roomId);
-    if (loadedSongLists === null)
-      return (koaCtx.body = { success: false, msg: "房间不存在" });
-    // await 恢复后取当前内存版本，后续计算和发布在同一同步执行段完成。
-    const allSongLists = roomSongsCache[roomId] || loadedSongLists;
-    // 重复歌曲 ID 不改动已存在条目，也不把已唱歌曲重新移回队列。
-    const existingSong = [
-      ...allSongLists.queued,
-      ...allSongLists.sung,
-      allSongLists.singing,
-    ].find((item) => item?.id === song.id);
-    if (existingSong) {
-      koaCtx.body = {
-        success: true,
-        hash: getHash(allSongLists),
-        song: existingSong,
-      };
-      return;
-    }
-    const currentOp: QueueOpLog = {
-      type: "queue",
-      baseIdArray: allSongLists.queued.map((item) => item.id),
-      baseHash: getHash(allSongLists),
-      song,
-      toIndex: allSongLists.queued.length,
-      timestamp: Date.now(),
+    const result = await appendRoomSongs(roomId, [song]);
+    if (!result) return (koaCtx.body = { success: false, msg: "房间不存在" });
+    const { hash, added, skipped } = result;
+    koaCtx.body = { success: true, hash, song: added[0] ?? skipped[0] };
+  });
+
+  router.post("/api/addSongs", async (koaCtx) => {
+    const { roomId: roomIds } = koaCtx.query;
+    const roomId = Array.isArray(roomIds) ? roomIds.at(0) : roomIds;
+    const roomIdError = validateRoomId(roomId);
+    if (!roomId || roomIdError)
+      return (koaCtx.body = { success: false, msg: roomIdError });
+
+    const { songs } = (koaCtx.request.body || {}) as { songs?: unknown };
+    if (!Array.isArray(songs) || songs.length === 0)
+      return (koaCtx.body = { success: false, msg: "请选择要添加的歌曲" });
+    if (songs.length > MAX_SONGS_PER_BATCH)
+      return (koaCtx.body = {
+        success: false,
+        msg: `每次最多添加 ${MAX_SONGS_PER_BATCH} 首歌曲`,
+      });
+
+    const errors = await Promise.all(songs.map((song) => prepareSong(song)));
+    const index = errors.findIndex((error) => error !== null);
+    if (index !== -1)
+      return (koaCtx.body = { success: false, index, msg: errors[index] });
+
+    const result = await appendRoomSongs(roomId, songs);
+    if (!result) return (koaCtx.body = { success: false, msg: "房间不存在" });
+    const { hash, added, skipped } = result;
+    koaCtx.body = {
+      success: true,
+      hash,
+      addedIds: added.map(({ id }) => id),
+      skippedIds: skipped.map(({ id }) => id),
     };
-    const { finalSongLists, finalHash } = applyRoomSongOperation(
-      roomId,
-      allSongLists,
-      currentOp.baseIdArray,
-      [],
-      currentOp,
-    );
-    await persistRoom(roomId, finalSongLists);
-    koaCtx.body = { success: true, hash: finalHash, song };
-    notifyUpdate(roomId, finalHash);
   });
 
   // 编辑歌曲信息：按 songId 更新标题或链接，并写入 editSong 日志

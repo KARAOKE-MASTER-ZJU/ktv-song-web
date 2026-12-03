@@ -156,6 +156,7 @@ node scripts/mock-remote-app.mjs http://localhost:5526 demo phone-abc "客厅手
 ### 歌单接口兼容性
 
 - **追加歌曲**：新客户端调用 `POST /api/addSong`，无需传歌单 hash 或插入位置。每次提交生成唯一 `request-id` 并在重试时复用，可在去重窗口内防止重复添加；`request-id` 最长 40 个字符，建议使用标准 UUID。
+- **批量追加**用 `POST /api/addSongs?roomId=...`，传 JSON `{ songs: Song[] }`。每批 1–20 首，每首须有 `id`、`title` 和 `url`，可选 `addedBy`。歌曲按提交顺序追加到队尾。房间已有的 ID 和批次内重复出现的 ID 会跳过，同一链接仍可用不同 ID 再点。成功返回 `{ success: true, hash, addedIds, skippedIds }`。任一首没通过校验时整批不入队，返回 `{ success: false, index, msg }`，`index` 从 0 开始。重试沿用原歌曲 ID。复用 `request-id` 时若收到 `duplicated: true`，刷新歌单确认结果。
 - **编辑歌曲**：修改正在唱的歌曲时，调用 `POST /api/editSong` 按 `songId` 提交 `title` 或 `url` 的改动，即使编辑期间切歌也能更新原歌曲。旧客户端使用的 `/api/editCurrentSong` 和 `/api/songOperation` 仍保持兼容。
 - **历史歌单**：读取存档调用 `GET /api/roomArchive?uuid=...`。历史记录以 UUID 区分，判断能否回到当前活跃房间时必须校验 UUID，不能只比对可复用的房间号。
 

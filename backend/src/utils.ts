@@ -1116,7 +1116,7 @@ function songOperation(
   let p: ListNode | null = head.next;
 
   while (p !== null) {
-    if (typeof p.val === "string" && p.val !== "HEAD") {
+    if (typeof p.val === "string") {
       const songData = latestSongMap.get(p.val);
       if (songData) {
         result.push(songData);
