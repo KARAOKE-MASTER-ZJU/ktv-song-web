@@ -254,19 +254,40 @@ export function runKTVServer(storage: Storage, archiveStore: ArchiveStore) {
       broadcastRemote(roomId, { v: 1, type: "remote:state", appId, playback }),
     checkRoom: async (roomId) => (await ensureRoom(roomId)) !== null,
   });
-  // 封装广播通知函数
-  const notifyUpdate = (roomId: string, hash: string) => {
+  // 不同请求的持久化可能先后颠倒。发送时从同一份缓存计算 hash 和摘要。
+  const notifyUpdate = (roomId: string) => {
+    const lists = roomSongsCache[roomId];
+    if (!lists) {
+      ktvLogger.warn("房间缓存已清理，跳过歌单通知", roomId);
+      return;
+    }
     const clients = roomClients.get(roomId);
-    if (clients) {
-      const message = JSON.stringify({ type: "UPDATE", hash });
-      clients.forEach((ws) => {
-        if (ws.readyState === WsReadyState.OPEN) {
-          ws.send(message);
-          ktvLogger.debug(
-            `[WS-NOTIFY] -> Room: ${roomId} | Target: ${ws.clientId} | Hash: ${hash.slice(0, 6)}`,
-          );
-        }
-      });
+    if (!clients?.size) return;
+
+    const hash = getHash(lists);
+    const update = { type: "UPDATE", hash };
+    let basic: string | undefined;
+    let withSummary: string | undefined;
+    for (const ws of clients) {
+      if (ws.readyState !== WsReadyState.OPEN) continue;
+      if (ws.features.has("summary")) {
+        withSummary ??= JSON.stringify({
+          ...update,
+          summary: {
+            singing: lists.singing ?? null,
+            next: lists.queued[0] ?? null,
+            queuedCount: lists.queued.length,
+            sungCount: lists.sung.length,
+          },
+        });
+        ws.send(withSummary);
+      } else {
+        basic ??= JSON.stringify(update);
+        ws.send(basic);
+      }
+      ktvLogger.debug(
+        `[WS-NOTIFY] -> Room: ${roomId} | Target: ${ws.clientId} | Hash: ${hash.slice(0, 6)}`,
+      );
     }
   };
 
@@ -390,7 +411,7 @@ export function runKTVServer(storage: Storage, archiveStore: ArchiveStore) {
         }
         throw error;
       }
-      notifyUpdate(roomId, hash);
+      notifyUpdate(roomId);
     }
     return { hash, added, skipped };
   };
@@ -450,7 +471,7 @@ export function runKTVServer(storage: Storage, archiveStore: ArchiveStore) {
         timestamp: Date.now(),
       });
       await persistRoom(roomId, finalSongLists);
-      notifyUpdate(roomId, hash);
+      notifyUpdate(roomId);
     }
     return { success: true, hash, song: updatedSong };
   };
@@ -466,6 +487,13 @@ export function runKTVServer(storage: Storage, archiveStore: ArchiveStore) {
       `anon-${Math.random().toString(36).slice(-4)}`;
     const ws = ctx.websocket as IdentifiedWebSocket;
     ws.clientId = clientId;
+    const features = ctx.query.features;
+    ws.features = new Set(
+      (Array.isArray(features) ? features.join(",") : (features ?? ""))
+        .split(",")
+        .map((feature) => feature.trim())
+        .filter(Boolean),
+    );
     if (!roomClients.has(roomId)) roomClients.set(roomId, new Set());
     const clients = roomClients.get(roomId)!;
     clients.add(ws);
@@ -732,7 +760,7 @@ export function runKTVServer(storage: Storage, archiveStore: ArchiveStore) {
     await persistRoom(roomId, finalSongLists);
     const finalHash = getHash(finalSongLists);
     koaCtx.body = { success: true, hash: finalHash };
-    notifyUpdate(roomId, finalHash);
+    notifyUpdate(roomId);
   });
 
   // 切歌接口 (下一首)
@@ -772,7 +800,7 @@ export function runKTVServer(storage: Storage, archiveStore: ArchiveStore) {
         const finalHash = getHash(roomSongsCache[roomId]);
         await persistRoom(roomId, roomSongsCache[roomId]);
         koaCtx.body = { success: true, hash: finalHash, song: finishedSong };
-        notifyUpdate(roomId, finalHash);
+        notifyUpdate(roomId);
         return;
       }
       return (koaCtx.body = { success: false, msg: "队列中没有待唱歌曲" });
@@ -837,7 +865,7 @@ export function runKTVServer(storage: Storage, archiveStore: ArchiveStore) {
       const finalHash = getHash(roomSongsCache[roomId]);
       await persistRoom(roomId, roomSongsCache[roomId]);
       koaCtx.body = { success: true, hash: finalHash };
-      notifyUpdate(roomId, finalHash);
+      notifyUpdate(roomId);
     } catch (e) {
       if (e instanceof StorageUnavailableError) throw e;
       ktvLogger.debug("REJECT");
@@ -897,7 +925,7 @@ export function runKTVServer(storage: Storage, archiveStore: ArchiveStore) {
         const finalHash = getHash(roomSongsCache[roomId]);
         await persistRoom(roomId, roomSongsCache[roomId]);
         koaCtx.body = { success: true, hash: finalHash };
-        notifyUpdate(roomId, finalHash);
+        notifyUpdate(roomId);
         return;
       }
       return (koaCtx.body = { success: false, msg: "没有上一首可返回" });
@@ -916,7 +944,7 @@ export function runKTVServer(storage: Storage, archiveStore: ArchiveStore) {
       const finalHash = getHash(roomSongsCache[roomId]);
       await persistRoom(roomId, roomSongsCache[roomId]);
       koaCtx.body = { success: true, hash: finalHash, song: prevSong };
-      notifyUpdate(roomId, finalHash);
+      notifyUpdate(roomId);
       return;
     }
 
@@ -960,7 +988,7 @@ export function runKTVServer(storage: Storage, archiveStore: ArchiveStore) {
       const finalHash = getHash(roomSongsCache[roomId]);
       await persistRoom(roomId, roomSongsCache[roomId]);
       koaCtx.body = { success: true, hash: finalHash, song: prevSong };
-      notifyUpdate(roomId, finalHash);
+      notifyUpdate(roomId);
     } catch (e) {
       if (e instanceof StorageUnavailableError) throw e;
       ktvLogger.debug("REJECT");
@@ -1029,7 +1057,7 @@ export function runKTVServer(storage: Storage, archiveStore: ArchiveStore) {
       const finalHash = getHash(roomSongsCache[roomId]);
       await persistRoom(roomId, roomSongsCache[roomId]);
       koaCtx.body = { success: true, hash: finalHash };
-      notifyUpdate(roomId, finalHash);
+      notifyUpdate(roomId);
       return;
     }
 
@@ -1064,7 +1092,7 @@ export function runKTVServer(storage: Storage, archiveStore: ArchiveStore) {
       const finalHash = getHash(roomSongsCache[roomId]);
       await persistRoom(roomId, roomSongsCache[roomId]);
       koaCtx.body = { success: true, hash: finalHash, song: targetSong };
-      notifyUpdate(roomId, finalHash);
+      notifyUpdate(roomId);
     } catch (e) {
       if (e instanceof StorageUnavailableError) throw e;
       ktvLogger.debug("REJECT");
@@ -1485,7 +1513,7 @@ export function runKTVServer(storage: Storage, archiveStore: ArchiveStore) {
     roomSongsCache[roomId] = finalSongLists;
     await persistRoom(roomId, finalSongLists);
     koaCtx.body = { success: true, hash: finalHash, song: updatedSong };
-    notifyUpdate(roomId, finalHash);
+    notifyUpdate(roomId);
   });
 
   // Move/Add/Delete 逻辑
@@ -1642,7 +1670,7 @@ export function runKTVServer(storage: Storage, archiveStore: ArchiveStore) {
       ktvLogger.debug("new hash:", finalHash);
       await persistRoom(roomId, finalSongLists);
       koaCtx.body = { success: true, hash: finalHash, song };
-      notifyUpdate(roomId, finalHash);
+      notifyUpdate(roomId);
     } catch (e) {
       if (e instanceof StorageUnavailableError) throw e;
       ktvLogger.error("Operation re-run failed:", e);

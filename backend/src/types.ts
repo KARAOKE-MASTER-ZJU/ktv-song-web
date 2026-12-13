@@ -18,6 +18,7 @@ export const SEARCH_CATALOG_NAMESPACE = "bilibili_search_catalog" as const;
 
 export type IdentifiedWebSocket = WebSocket & {
   clientId: string;
+  features: ReadonlySet<string>;
 };
 
 export const enum WsReadyState {
