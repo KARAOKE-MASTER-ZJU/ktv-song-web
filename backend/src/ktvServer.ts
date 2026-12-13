@@ -465,6 +465,7 @@ export function runKTVServer(storage: Storage, archiveStore: ArchiveStore) {
       (ctx.query.nickname as string) ||
       `anon-${Math.random().toString(36).slice(-4)}`;
     const ws = ctx.websocket as IdentifiedWebSocket;
+    ws.clientId = clientId;
     if (!roomClients.has(roomId)) roomClients.set(roomId, new Set());
     const clients = roomClients.get(roomId)!;
     clients.add(ws);
