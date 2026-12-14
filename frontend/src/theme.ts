@@ -17,6 +17,10 @@ function isDark(theme: string | undefined) {
   return theme === "dark" || (theme !== "light" && darkQuery.matches);
 }
 
+export function isDarkTheme() {
+  return isDark(document.documentElement.dataset.theme);
+}
+
 // 首屏由 index.html 内联脚本设置 data-theme，这里处理设置变更。
 export function applyTheme(theme: RoomSettings["theme"]) {
   const root = document.documentElement;
@@ -26,7 +30,7 @@ export function applyTheme(theme: RoomSettings["theme"]) {
     syncThemeColor();
   };
 
-  if (isDark(root.dataset.theme) === isDark(theme)) {
+  if (isDarkTheme() === isDark(theme)) {
     write();
     return;
   }

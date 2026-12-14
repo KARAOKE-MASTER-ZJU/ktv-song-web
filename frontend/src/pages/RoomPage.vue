@@ -18,6 +18,7 @@ import { useFavorites } from "@/features/favorites/useFavorites";
 import { parseBilibiliShortLink } from "@/features/bilibili/bilibiliLinks";
 import PlaylistControlSection from "@/features/room/PlaylistControlSection.vue";
 import RoomHeader from "@/features/room/RoomHeader.vue";
+import PlaylistExportModal from "@/features/playlist-export/PlaylistExportModal.vue";
 import RoomUnavailableModal from "@/features/room/RoomUnavailableModal.vue";
 import { useRoomPlaylist } from "@/features/room/useRoomPlaylist";
 import { useRoomConnection } from "@/features/room/useRoomConnection";
@@ -50,6 +51,7 @@ const deletingSong = ref<QueueItem | null>(null);
 const showNicknameModal = ref(false);
 const showShuffleConfirm = ref(false);
 const showSettings = ref(false);
+const showExport = ref(false);
 const {
   apps: remoteApps,
   error: remoteAppsError,
@@ -152,6 +154,7 @@ const {
   queueList,
   singing,
   historyList,
+  roomDates,
   requestSync,
   moveToTop,
   undoSung,
@@ -286,6 +289,8 @@ const markRoomNotFound = session.bindSync({
       :room-id="roomId"
       :room-uuid="roomUuid"
       :sync-status="currentSync"
+      :can-export="!!(historyList.length || singing)"
+      @open-export="showExport = true"
       @go-home="backHome"
       @open-favorites="openFavorites"
       @open-settings="showSettings = true"
@@ -388,6 +393,13 @@ const markRoomNotFound = session.bindSync({
       @export="exportFavorites"
       @import="importFavorites"
       @go-to="goToLink"
+    />
+
+    <PlaylistExportModal
+      v-model="showExport"
+      :sung="historyList"
+      :singing="singing"
+      v-bind="roomDates"
     />
 
     <SettingsModal v-model="showSettings" v-model:cfg="settings" />

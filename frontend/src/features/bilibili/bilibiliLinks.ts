@@ -40,7 +40,7 @@ export function getBilibiliVideoUrl(
     : `https://m.bilibili.com/video/${id}?unique_k=0&p=${part}`;
 }
 
-export function bilibiliPartKeyFromUrl(link: string) {
+export function parseBilibiliVideo(link: string) {
   const raw = link.trim();
   if (!raw) return null;
 
@@ -56,15 +56,21 @@ export function bilibiliPartKeyFromUrl(link: string) {
     // App 的 page 从 0 数起，网页的 p 从 1 数起。
     const page = Number(url.searchParams.get(isApp ? "page" : "p"));
     const firstPage = isApp ? 0 : 1;
-    return bilibiliPartKey(
-      bvid,
-      Number.isSafeInteger(page) && page >= firstPage
-        ? page + Number(isApp)
-        : 1,
-    );
+    return {
+      bvid: `BV${bvid.slice(2)}`,
+      page:
+        Number.isSafeInteger(page) && page >= firstPage
+          ? page + Number(isApp)
+          : 1,
+    };
   } catch {
     return null;
   }
+}
+
+export function bilibiliPartKeyFromUrl(link: string) {
+  const video = parseBilibiliVideo(link);
+  return video ? bilibiliPartKey(video.bvid, video.page) : null;
 }
 
 export const normalizeBilibiliTitle = (rawTitle?: string | null) => {
@@ -194,37 +200,33 @@ export const handleAutoRecognize = (
   form.title = normalizeBilibiliTitle(titleWithoutLink);
 };
 
+export function parseBangumiUrl(url: URL) {
+  if (url.protocol === "bilibili:") {
+    if (url.hostname === "pgc") {
+      const id = url.pathname.match(/^\/season\/ep\/?([1-9]\d*)\/?$/)?.[1];
+      if (id) return { type: "ep", id };
+    } else if (url.hostname === "bangumi") {
+      const id = url.pathname.match(/^\/season\/([1-9]\d*)\/?$/)?.[1];
+      if (id) return { type: "ss", id };
+    }
+  } else if (isBilibiliWebUrl(url)) {
+    const match = url.pathname.match(
+      /^\/(?:bangumi\/play\/)?(ep|ss)([1-9]\d*)\/?$/,
+    );
+    if (match) return { type: match[1], id: match[2] };
+  }
+  return null;
+}
+
 export const executeJump = (
   url: string,
   jumpMode: RoomSettings["jumpMode"],
 ) => {
   // 番剧单集和整季分别使用 ep_id、season_id，不套用普通视频的分 P 参数。
   try {
-    const parsedUrl = new URL(url);
-    let bangumiId: string | null = null;
-    let bangumiType: string | null = null;
-    if (parsedUrl.protocol === "bilibili:") {
-      const epMatch =
-        parsedUrl.hostname === "pgc" &&
-        parsedUrl.pathname.match(/^\/season\/ep\/([1-9]\d*)\/?$/);
-      const ssMatch =
-        parsedUrl.hostname === "bangumi" &&
-        parsedUrl.pathname.match(/^\/season\/([1-9]\d*)\/?$/);
-      const bangumiMatch = epMatch || ssMatch;
-      if (bangumiMatch) {
-        bangumiId = bangumiMatch[1];
-        bangumiType = epMatch ? "ep" : "ss";
-      }
-    } else if (isBilibiliWebUrl(parsedUrl)) {
-      const match = parsedUrl.pathname.match(
-        /^\/(?:bangumi\/play\/)?(ep|ss)([1-9]\d*)\/?$/,
-      );
-      if (match) {
-        bangumiType = match[1];
-        bangumiId = match[2];
-      }
-    }
-    if (bangumiId) {
+    const bangumi = parseBangumiUrl(new URL(url));
+    if (bangumi) {
+      const { type: bangumiType, id: bangumiId } = bangumi;
       if (jumpMode === "app") {
         window.location.href =
           bangumiType === "ep"

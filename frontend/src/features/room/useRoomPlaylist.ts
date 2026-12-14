@@ -69,6 +69,7 @@ export function useRoomPlaylist({
   const queued = ref<QueueItem[]>([]);
   const singing = ref<Song | null>(null);
   const sung = ref<Song[]>([]);
+  const roomDates = ref<Pick<SongLists, "createdAt" | "updatedAt">>({});
 
   const lastHash = ref(EMPTY_LIST_HASH);
   let songStateVersion = 0;
@@ -184,6 +185,10 @@ export function useRoomPlaylist({
         // sung 和 singing 独立赋值
         sung.value = lists.sung || [];
         singing.value = lists.singing || null;
+        roomDates.value = {
+          createdAt: lists.createdAt,
+          updatedAt: lists.updatedAt,
+        };
         // 如果新数据就是空的，直接赋值并更新 Hash，跳过后续复杂的 LIS 计算
         if (lists.queued.length === 0) {
           queued.value = [];
@@ -515,6 +520,7 @@ export function useRoomPlaylist({
     queueList,
     singing: computed(() => singing.value),
     historyList,
+    roomDates,
     requestSync,
     onServerUpdate,
     clearPendingSync,

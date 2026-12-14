@@ -4,6 +4,7 @@ import {
   CircleQuestionMark,
   Copy,
   CopyCheck,
+  Download,
   Settings,
 } from "@lucide/vue";
 import { computed, ref } from "vue";
@@ -14,11 +15,13 @@ const props = defineProps<{
   roomId: RoomId;
   roomUuid: string;
   syncStatus: RoomSyncStatus;
+  canExport: boolean;
 }>();
 
 const emit = defineEmits<{
   "go-home": [];
   "open-favorites": [];
+  "open-export": [];
   "open-settings": [];
 }>();
 
@@ -106,7 +109,7 @@ const openHelp = () => {
       <h1 @click="emit('go-home')" class="brand-title cursor-pointer">
         karalive
       </h1>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1 min-[360px]:gap-2">
         <button
           type="button"
           aria-label="我的收藏"
@@ -114,6 +117,17 @@ const openHelp = () => {
           class="btn-icon"
         >
           <Bookmark :size="20" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          class="btn-icon"
+          aria-label="导出歌单"
+          title="导出歌单"
+          aria-haspopup="dialog"
+          :disabled="!canExport"
+          @click="emit('open-export')"
+        >
+          <Download :size="20" aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -183,7 +197,7 @@ const openHelp = () => {
 @reference "tailwindcss";
 
 .brand-title {
-  @apply text-3xl font-black transition-colors sm:text-3xl;
+  @apply text-2xl font-black transition-colors min-[360px]:text-3xl;
   color: var(--brand-text);
 }
 
@@ -213,7 +227,10 @@ const openHelp = () => {
 .btn-icon {
   @apply p-2 bg-(--surface-card) rounded-xl shadow-sm border border-(--border-base) text-(--text-secondary) transition;
 }
-.btn-icon:hover {
+.btn-icon:disabled {
+  @apply cursor-not-allowed opacity-40;
+}
+.btn-icon:hover:not(:disabled) {
   color: var(--brand-text);
 }
 

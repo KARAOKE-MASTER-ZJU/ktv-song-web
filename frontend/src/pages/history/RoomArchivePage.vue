@@ -4,6 +4,7 @@ import { computed, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import type { RoomExistsResponse } from "@/types";
 import ComfirmButton from "@/modals/components/ComfirmButton.vue";
+import PlaylistExportModal from "@/features/playlist-export/PlaylistExportModal.vue";
 import {
   fetchArchive,
   formatDate,
@@ -16,6 +17,7 @@ const router = useRouter();
 const archive = ref<RoomArchive | null>(null);
 const loading = ref(false);
 const joining = ref(false);
+const showExport = ref(false);
 const error = ref("");
 let requestId = 0;
 const initialLoading = computed(() => loading.value && !archive.value);
@@ -55,6 +57,7 @@ watch(
   () => route.params.uuid,
   () => {
     // 只有切换房间才清空旧数据；刷新保留已有节点和页面高度。
+    showExport.value = false;
     archive.value = null;
     load();
   },
@@ -142,6 +145,18 @@ async function join() {
       >
       <ComfirmButton
         class="px-4"
+        :type="archive?.active === false ? 'primary' : 'secondary'"
+        aria-haspopup="dialog"
+        :disabled="
+          loading ||
+          joining ||
+          !(archive?.songLists.sung?.length || archive?.songLists.singing)
+        "
+        @click="showExport = true"
+        >导出歌单</ComfirmButton
+      >
+      <ComfirmButton
+        class="px-4"
         type="secondary"
         :aria-label="loading ? '正在刷新' : '刷新'"
         :disabled="loading || joining"
@@ -181,6 +196,13 @@ async function join() {
       </div>
     </div>
     <template v-if="archive">
+      <PlaylistExportModal
+        v-model="showExport"
+        :sung="archive.songLists.sung"
+        :singing="archive.songLists.singing"
+        :created-at="archive.createdAt ?? archive.songLists.createdAt"
+        :updated-at="archive.updatedAt ?? archive.songLists.updatedAt"
+      />
       <div class="mt-4 text-xs text-(--text-sub) space-y-1">
         <p>创建时间：{{ formatDate(archive.createdAt) }}</p>
         <p>最后更新：{{ formatDate(archive.updatedAt) }}</p>
