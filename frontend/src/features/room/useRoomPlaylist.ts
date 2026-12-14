@@ -6,6 +6,7 @@ import type {
   QueueOperation,
   Song,
   SongDraft,
+  InsertMode,
   SongLists,
   SongListResponse,
   SongMutationResponse,
@@ -262,7 +263,8 @@ export function useRoomPlaylist({
     const alreadyExists = [...lists.queued, ...lists.sung, lists.singing].some(
       (item) => item?.id === song.id,
     );
-    if (!alreadyExists) lists.queued.push(song);
+    const index = data.index ?? lists.queued.length;
+    if (!alreadyExists) lists.queued.splice(index, 0, song);
     const hash = await getSongListHash(lists);
     // Hash 计算期间可能收到推送或发生本地操作，只有快照仍有效时才能应用。
     if (
@@ -281,7 +283,11 @@ export function useRoomPlaylist({
     )
       return false;
     // 保留已有歌曲对象，让删除、移动、编辑和动画回调继续引用同一对象。
-    if (!alreadyExists) queued.value = [...queued.value, song];
+    if (!alreadyExists) {
+      const next = [...queued.value];
+      next.splice(index, 0, song);
+      queued.value = next;
+    }
     lastHash.value = hash;
     songStateVersion++;
     return true;
@@ -304,7 +310,12 @@ export function useRoomPlaylist({
     {
       beforeSubmit,
       notify = true,
-    }: { beforeSubmit?: () => void; notify?: boolean } = {},
+      insertMode,
+    }: {
+      beforeSubmit?: () => void;
+      notify?: boolean;
+      insertMode?: InsertMode;
+    } = {},
   ) => {
     const rawUrl = (url || "").trim();
     if (!title || !rawUrl) return false;
@@ -321,6 +332,7 @@ export function useRoomPlaylist({
         attempt.roomId,
         attempt.song,
         attempt.rid,
+        insertMode,
       );
       let applied = false;
       let data: SongMutationResponse;

@@ -48,6 +48,11 @@ import {
   validateSongTitle,
 } from "@/validation";
 import { createRidMiddleware } from "./middleware";
+import {
+  getRotationInsertIndex,
+  InsertMode,
+  isInsertMode,
+} from "@/queueInsert";
 import { RemoteApps } from "./remoteApps";
 
 const MAX_SONGS_PER_BATCH = 20;
@@ -360,9 +365,13 @@ export function runKTVServer(storage: Storage, archiveStore: ArchiveStore) {
     roomSongsCache[roomId] = songLists;
   };
 
-  // 追加到房间当前队尾。逐首记录追加前的队列和 hash，供旧请求变基。
+  // 按加歌方式逐首插入房间当前队列。逐首记录插入前的队列和 hash，供旧请求变基。
   // 中间状态不对外发布，整批只保存和广播最后一份歌单。
-  const appendRoomSongs = async (roomId: string, songs: Song[]) => {
+  const addRoomSongs = async (
+    roomId: string,
+    songs: Song[],
+    insertMode: InsertMode,
+  ) => {
     const loaded = await ensureRoom(roomId);
     if (loaded === null) return null;
     const lists = roomSongsCache[roomId] || loaded;
@@ -385,15 +394,19 @@ export function runKTVServer(storage: Storage, archiveStore: ArchiveStore) {
         continue;
       }
       song.addedAt = timestamp;
+      const toIndex =
+        insertMode === "rotation"
+          ? getRotationInsertIndex(queued, song.addedBy)
+          : queued.length;
       ops.push({
         type: "queue",
         baseIdArray: queued.map((item) => item.id),
         baseHash: hash,
         song,
-        toIndex: queued.length,
+        toIndex,
         timestamp,
       });
-      queued.push(song);
+      queued.splice(toIndex, 0, song);
       knownSongs.set(song.id, song);
       added.push(song);
       hash = getHash(finalSongLists);
@@ -413,7 +426,7 @@ export function runKTVServer(storage: Storage, archiveStore: ArchiveStore) {
       }
       notifyUpdate(roomId);
     }
-    return { hash, added, skipped };
+    return { hash, added, skipped, queued };
   };
 
   // 歌单和操作日志在同一段同步代码中发布。
@@ -1347,7 +1360,10 @@ export function runKTVServer(storage: Storage, archiveStore: ArchiveStore) {
     }
   });
 
-  // 添加歌曲：追加到当前队尾，不依赖客户端 Hash 或位置。
+  const readInsertMode = (value: unknown) =>
+    value === undefined ? "rotation" : isInsertMode(value) ? value : null;
+
+  // 添加歌曲：按加歌方式由服务端决定位置，不依赖客户端 Hash 或位置。
   router.post("/api/addSong", async (koaCtx) => {
     const { roomId: roomIds } = koaCtx.query;
     const roomId = Array.isArray(roomIds) ? roomIds.at(0) : roomIds;
@@ -1355,15 +1371,20 @@ export function runKTVServer(storage: Storage, archiveStore: ArchiveStore) {
     if (!roomId || roomIdError) {
       return (koaCtx.body = { success: false, msg: roomIdError });
     }
-    const { song } = (koaCtx.request.body || {}) as AddSongBody;
+    const { song, insertMode: rawInsertMode } = (koaCtx.request.body ||
+      {}) as AddSongBody;
+    const insertMode = readInsertMode(rawInsertMode);
+    if (!insertMode)
+      return (koaCtx.body = { success: false, msg: "无效的加歌方式" });
 
     const songError = await prepareSong(song);
     if (songError) return (koaCtx.body = { success: false, msg: songError });
 
-    const result = await appendRoomSongs(roomId, [song]);
+    const result = await addRoomSongs(roomId, [song], insertMode);
     if (!result) return (koaCtx.body = { success: false, msg: "房间不存在" });
-    const { hash, added, skipped } = result;
-    koaCtx.body = { success: true, hash, song: added[0] ?? skipped[0] };
+    const { hash, added, skipped, queued } = result;
+    const index = added[0] ? queued.indexOf(added[0]) : undefined;
+    koaCtx.body = { success: true, hash, song: added[0] ?? skipped[0], index };
   });
 
   router.post("/api/addSongs", async (koaCtx) => {
@@ -1373,7 +1394,11 @@ export function runKTVServer(storage: Storage, archiveStore: ArchiveStore) {
     if (!roomId || roomIdError)
       return (koaCtx.body = { success: false, msg: roomIdError });
 
-    const { songs } = (koaCtx.request.body || {}) as { songs?: unknown };
+    const { songs, insertMode: rawInsertMode } = (koaCtx.request.body ||
+      {}) as { songs?: unknown; insertMode?: unknown };
+    const insertMode = readInsertMode(rawInsertMode);
+    if (!insertMode)
+      return (koaCtx.body = { success: false, msg: "无效的加歌方式" });
     if (!Array.isArray(songs) || songs.length === 0)
       return (koaCtx.body = { success: false, msg: "请选择要添加的歌曲" });
     if (songs.length > MAX_SONGS_PER_BATCH)
@@ -1387,7 +1412,7 @@ export function runKTVServer(storage: Storage, archiveStore: ArchiveStore) {
     if (index !== -1)
       return (koaCtx.body = { success: false, index, msg: errors[index] });
 
-    const result = await appendRoomSongs(roomId, songs);
+    const result = await addRoomSongs(roomId, songs, insertMode);
     if (!result) return (koaCtx.body = { success: false, msg: "房间不存在" });
     const { hash, added, skipped } = result;
     koaCtx.body = {

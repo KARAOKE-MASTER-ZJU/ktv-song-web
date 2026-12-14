@@ -49,6 +49,8 @@ export interface Song {
 
 export interface AddSongBody {
   song: Song;
+  /** 加歌方式：rotation 轮流插入（默认），tail 加到末尾 */
+  insertMode?: unknown;
 }
 
 // 只按 song.id 移动或删除；title/url 仅供旧客户端顺带修改或插入新歌

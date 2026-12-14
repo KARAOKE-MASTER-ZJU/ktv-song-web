@@ -1,5 +1,6 @@
 import type {
   EditSongOperation,
+  InsertMode,
   QueueOperation,
   Song,
   SongMutationResponse,
@@ -38,11 +39,16 @@ export function requestSongList(
   });
 }
 
-export function requestAddSong(roomId: RoomId, song: Song, requestId: string) {
+export function requestAddSong(
+  roomId: RoomId,
+  song: Song,
+  requestId: string,
+  insertMode?: InsertMode,
+) {
   return fetch(`api/addSong?roomId=${encodeURIComponent(String(roomId))}`, {
     method: "POST",
     headers: { ...jsonHeaders, "request-id": requestId },
-    body: JSON.stringify({ song }),
+    body: JSON.stringify({ song, insertMode }),
   });
 }
 

@@ -53,6 +53,16 @@ export type SongListResponse = (
   | { success: false; changed?: never; list?: never }
 ) & { uuid?: string; msg?: string };
 
+/** rotation 轮流插入，tail 加到末尾 */
+export type InsertMode = "rotation" | "tail";
+
 export type SongMutationResponse =
-  | { success: true; hash: string; song?: Song; msg?: never }
+  | {
+      success: true;
+      hash: string;
+      song?: Song;
+      /** 新加歌曲在待唱中的位置，由服务端按加歌方式决定 */
+      index?: number;
+      msg?: never;
+    }
   | { success: false; code?: string; msg?: string };
