@@ -13,6 +13,7 @@ export function useRoomSettings() {
   const settings = ref<RoomSettings>({
     nickname:
       localData.nickname ?? (localStorage.getItem("ktv_nickname") || ""),
+    insertMode: localData.insertMode === "tail" ? "tail" : "rotation",
     jumpMode:
       localData.jumpMode ??
       ((localStorage.getItem("ktv_jump_mode") as

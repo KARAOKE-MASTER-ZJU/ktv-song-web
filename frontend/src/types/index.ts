@@ -1,5 +1,8 @@
+import type { InsertMode } from "./song";
+
 export interface RoomSettings {
   nickname: string;
+  insertMode: InsertMode;
   jumpMode: "web" | "app";
   skipJumpConfirmation: boolean;
   hostMode: boolean;

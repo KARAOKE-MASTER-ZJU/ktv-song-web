@@ -171,10 +171,14 @@ const {
 const enqueueSong = (draft: SongDraft) =>
   playlist.enqueueSong(draft, settings.value.nickname, {
     beforeSubmit: resetSongEntry,
+    insertMode: settings.value.insertMode,
   });
 
 const enqueueLibrarySong = (draft: SongDraft, notify: boolean) =>
-  playlist.enqueueSong(draft, settings.value.nickname, { notify });
+  playlist.enqueueSong(draft, settings.value.nickname, {
+    notify,
+    insertMode: settings.value.insertMode,
+  });
 
 // 点击垃圾桶图标，仅记录要删除的对象并显示弹窗
 const remove = (songObj: QueueItem) => {

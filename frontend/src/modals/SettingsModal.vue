@@ -37,6 +37,12 @@
 
           <SettingGroup title="点歌与跳转">
             <SettingSegment
+              title="加入位置"
+              :options="insertModeOptions"
+              :model-value="cfg.insertMode"
+              @update:model-value="(val) => update('insertMode', val)"
+            />
+            <SettingSegment
               title="默认跳转"
               :options="jumpOptions"
               :model-value="cfg.jumpMode"
@@ -106,6 +112,11 @@ const { onBackdropPointerDown, onBackdropClick } = useBackdropClose(() =>
 
 const update = <K extends keyof RoomSettings>(key: K, value: RoomSettings[K]) =>
   emit("update:cfg", { ...props.cfg, [key]: value });
+
+const insertModeOptions = [
+  { label: "轮流", value: "rotation" },
+  { label: "末尾", value: "tail" },
+] as const;
 
 const jumpOptions = [
   { label: "网页", value: "web" },
